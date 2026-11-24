@@ -18,7 +18,6 @@ import {
   Check,
   Play,
   Zap,
-  HelpCircle,
   Volume2,
   VolumeX,
   Compass,
@@ -26,7 +25,8 @@ import {
   Sparkles,
   Bot,
   Send,
-  Loader2
+  Loader2,
+  Repeat
 } from 'lucide-react';
 
 // ==========================================
@@ -920,7 +920,7 @@ function buildMasterTree() {
     2: { title: "2. Sf3 (Springerentwicklung)", explanation: "Der flexibelste Springerzug. Bereitet d4 vor und übt sofort Druck auf den e5-Punkt aus, falls Schwarz dorthin abweicht." },
     3: { title: "2... d6 (Das Fundament)", explanation: "Kontrolliert das Feld e5 und bereitet Sf6 vor. Der Eckpfeiler aller klassischen Sizilianisch-Systeme." },
     4: { title: "3. d4 (Zentrumsschlag)", explanation: "Weiß öffnet das Zentrum kompromisslos, um Raumgewinn und Aktivität für seine Figuren zu erzielen." },
-    5: { title: "3... cxd4 (Tausch)", 'explanation': "Schwarz tauscht den c-Bauern gegen den d-Bauern, um die halboffene c-Linie für zukünftiges Damenturm-Gespiel zu sichern." },
+    5: { title: "3... cxd4 (Tausch)", explanation: "Schwarz tauscht den c-Bauern gegen den d-Bauern, um die halboffene c-Linie für zukünftiges Damenturm-Gespiel zu sichern." },
     6: { title: "4. Sxd4 (Rückeroberung)", explanation: "Der weiße Springer besetzt ein mächtiges zentrales Feld auf d4, wird aber sofort zum Ziel schwarzer Angriffe." },
     7: { title: "4... Sf6 (Springerangriff)", explanation: "Entwickelt den Königsspringer mit direktem Tempo-Angriff auf den weißen e4-Bauern." },
     8: { title: "5. Sc3 (Deckung)", explanation: "Schützt e4 und baut die perfekte Koordination für den weißen Damenflügel und das Zentrum auf." },
@@ -938,7 +938,7 @@ function buildMasterTree() {
     5: { title: "3... a6 (Morphy-Verteidigung)", explanation: "Befragt den Läufer sofort und schafft Luft am Damenflügel." },
     6: { title: "4. Ba4 (Rückzug)", explanation: "Hält die Fesselung aufrecht und behält die optionale Aktivität des Läufers." },
     7: { title: "4... Sf6 (Offener Druck)", explanation: "Schwarz entwickelt den Springer und greift e4 direkt an." },
-    8: { title: "5. O-O (Königssicherheit)", 'explanation': "Bringer den König in Sicherheit und bereitet Re1 vor." },
+    8: { title: "5. O-O (Königssicherheit)", explanation: "Bringt den König in Sicherheit und bereitet Re1 vor." },
     9: { title: "5... Le7 (Solide Entwicklung)", explanation: "Bereitet die Rochade vor und entfesselt den e8-Turm." },
     10: { title: "6. Te1 (Zentrumsschutz)", explanation: "Deckt e4 direkt ab und unterstützt den zukünftigen d4-Vorstoß." },
     11: { title: "6... b5 (Raumgewinn)", explanation: "Drängt den Läufer ab und gewinnt am Damenflügel Raum." },
@@ -957,7 +957,7 @@ function buildMasterTree() {
     2: { title: "2. c4 (Damengambit)", explanation: "Greift den d5-Bauern von der Flanke an." },
     3: { title: "2... e6 (Abgelehnt)", explanation: "Stützt d5 ultrastark ab." },
     4: { title: "3. Sc3 (Entwicklung)", explanation: "Baut Druck auf d5 auf und bereitet Bg5 vor." },
-    5: { title: "3... Sf6 (Springer raus)", 'explanation': "Verhindert e4 und entwickelt den Königsspringer." },
+    5: { title: "3... Sf6 (Springer raus)", explanation: "Verhindert e4 und entwickelt den Königsspringer." },
     6: { title: "4. Lg5 (Fesselung)", explanation: "Fesselt den Sf6 und erhöht den Druck auf das Zentrum." },
     7: { title: "4... Le7 (Entfesselung)", explanation: "Bereitet die kurze Rochade vor und bricht die Fesselung." },
     8: { title: "5. e3 (Zentraler Kettenschutz)", explanation: "Schließt den Lc1 ein, stützt aber d4 und öffnet die Diagonale für den Lf1." },
@@ -976,7 +976,7 @@ function buildMasterTree() {
     5: { title: "3... Lg7 (Der Fianchetto-Läufer)", explanation: "Der Scharfschütze auf g7 übt langfristigen Druck auf das Zentrum aus." },
     6: { title: "4. e4 (Das weiße Traumzentrum)", explanation: "Weiß errichtet eine beeindruckende Bauernmauer im Zentrum (c4, d4, e4)." },
     7: { title: "4... d6 (Prophylaktischer Stützpunkt)", explanation: "Verhindert weiße e4-e5 Vorstöße und bereitet ...e5 oder ...c5 vor." },
-    8: { title: "5. Sf3 (Klassischer Springer)", 'explanation': "Verhindert ...e4 von Schwarz und deckt d4." },
+    8: { title: "5. Sf3 (Klassischer Springer)", explanation: "Verhindert ...e4 von Schwarz und deckt d4." },
     9: { title: "5... O-O (Kurze Rochade)", explanation: "Sichert den König im indischen Lager." },
     10: { title: "6. Le2 (Flexible Entwicklung)", explanation: "Der Läufer entwickelt sich ruhig und bereitet die kurze Rochade vor." },
     11: { title: "6... e5! (Der Königsindische Befreiungsschlag)", explanation: "Schwarz fordert das weiße Zentrum heraus und opfert temporär Raum für enormen Gegendruck." },
@@ -1703,6 +1703,20 @@ export default function App() {
   const [history, setHistory] = useState([MASTER_TREE]);
   const [showArrows, setShowArrows] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [boardOrientation, setBoardOrientation] = useState('white');
+
+  // Responsive board width for mobile & desktop
+  const [boardWidth, setBoardWidth] = useState(() =>
+    typeof window !== 'undefined' ? Math.min(512, window.innerWidth - 40) : 512
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setBoardWidth(Math.min(512, window.innerWidth - 40));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Click-to-move states
   const [moveFrom, setMoveFrom] = useState(null);
@@ -1831,18 +1845,19 @@ export default function App() {
     }
   }, [chess, fen, currentNode, soundEnabled, activeMasterGame, masterGameIndex]);
 
-  // Drag-and-drop handler
-  const onPieceDrop = (sourceSquare, targetSquare) => {
+  // Drag-and-drop handler (supports react-chessboard v5 object & v4 args)
+  const onPieceDrop = (arg1, arg2) => {
+    const sourceSquare = typeof arg1 === 'object' ? arg1.sourceSquare : arg1;
+    const targetSquare = typeof arg1 === 'object' ? arg1.targetSquare : arg2;
+    if (!sourceSquare || !targetSquare) return false;
     return executeMove({ from: sourceSquare, to: targetSquare });
   };
 
   // Helper to compute legal move target squares for highlighting
   const getMoveOptions = useCallback((square) => {
     try {
-      if (chess.fen() !== fen) {
-        chess.load(fen);
-      }
-      const moves = chess.moves({
+      const boardState = new Chess(fen);
+      const moves = boardState.moves({
         square,
         verbose: true
       });
@@ -1853,7 +1868,7 @@ export default function App() {
 
       const newSquares = {};
       moves.forEach((move) => {
-        const targetPiece = chess.get(move.to);
+        const targetPiece = boardState.get(move.to);
         newSquares[move.to] = {
           background: targetPiece
             ? 'radial-gradient(circle, rgba(239, 68, 68, 0.85) 28%, transparent 28%)'
@@ -1864,20 +1879,25 @@ export default function App() {
 
       // Highlight selected source square
       newSquares[square] = {
-        backgroundColor: 'rgba(234, 179, 8, 0.5)'
+        backgroundColor: 'rgba(234, 179, 8, 0.55)'
       };
 
       return newSquares;
     } catch (e) {
       return {};
     }
-  }, [chess, fen]);
+  }, [fen]);
 
-  // Click-to-move handler
-  const onSquareClick = (square) => {
+  // Click-to-move handler (supports react-chessboard v5 { square } & v4 square string)
+  const onSquareClick = (arg) => {
+    const square = typeof arg === 'object' ? arg.square : arg;
+    if (!square) return;
+
+    const boardState = new Chess(fen);
+
     if (!moveFrom) {
-      const piece = chess.get(square);
-      if (piece && piece.color === chess.turn()) {
+      const piece = boardState.get(square);
+      if (piece && piece.color === boardState.turn()) {
         setMoveFrom(square);
         setOptionSquares(getMoveOptions(square));
       }
@@ -1890,8 +1910,8 @@ export default function App() {
       return;
     }
 
-    const clickedPiece = chess.get(square);
-    if (clickedPiece && clickedPiece.color === chess.turn()) {
+    const clickedPiece = boardState.get(square);
+    if (clickedPiece && clickedPiece.color === boardState.turn()) {
       setMoveFrom(square);
       setOptionSquares(getMoveOptions(square));
       return;
@@ -1903,6 +1923,26 @@ export default function App() {
       setOptionSquares({});
     }
   };
+
+  // Options object for react-chessboard v5 (enables click-to-move, drag, arrows & orientation)
+  const chessboardOptions = useMemo(() => ({
+    id: 'universal-opening-board',
+    position: fen,
+    boardOrientation,
+    onPieceDrop,
+    onSquareClick,
+    squareStyles: optionSquares,
+    arrows: customArrows.map(([startSquare, endSquare, color]) => ({
+      startSquare,
+      endSquare,
+      color
+    })),
+    darkSquareStyle: { backgroundColor: '#334155' },
+    lightSquareStyle: { backgroundColor: '#cbd5e1' },
+    allowDragging: true,
+    allowDrawingArrows: false,
+    animationDurationInMs: 150
+  }), [fen, boardOrientation, optionSquares, customArrows, onPieceDrop, onSquareClick]);
 
   // Select move from theory button in Info Panel
   const handleSelectBookMove = (moveSan) => {
@@ -2000,21 +2040,21 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-amber-500 selection:text-slate-950">
       
       {/* Navigation Header */}
-      <header className="bg-slate-900 border-b border-slate-800 px-6 py-3.5 flex items-center justify-between shadow-xl z-10">
+      <header className="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-xl z-10">
         <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-900/40">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-900/40 flex-shrink-0">
             <BookOpen className="w-5 h-5 text-slate-950" />
           </div>
           <div>
-            <h1 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500 tracking-tight">
+            <h1 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500 tracking-tight">
               Universal Opening Masterclass
             </h1>
-            <p className="text-[11px] text-slate-400 font-medium">Interaktives Eröffnungs- & Analyse-Lexikon</p>
+            <p className="text-[11px] text-slate-400 font-medium hidden sm:block">Interaktives Eröffnungs- & Analyse-Lexikon</p>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all border border-slate-700"
@@ -2025,7 +2065,7 @@ export default function App() {
 
           <button
             onClick={() => setShowPgnModal(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-all border border-slate-700"
+            className="flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-all border border-slate-700"
           >
             <FileText className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden sm:inline">PGN Export</span>
@@ -2033,7 +2073,7 @@ export default function App() {
 
           <button
             onClick={() => setShowArrows(!showArrows)}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+            className={`flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
               showArrows
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
                 : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
@@ -2059,7 +2099,7 @@ export default function App() {
                   ? 'bg-red-500 animate-pulse' 
                   : (currentNode?.encyclopediaData ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500')
               }`}></span>
-              <span className="font-bold uppercase tracking-wider text-slate-300">
+              <span className="font-bold uppercase tracking-wider text-slate-300 truncate max-w-[180px] sm:max-w-none">
                 {activeMasterGame ? `Meisterpartie (${activeMasterGame.title})` : (currentNode?.encyclopediaData ? 'Theorie-Buch' : 'Freie Analyse')}
               </span>
             </div>
@@ -2091,35 +2131,36 @@ export default function App() {
           </div>
 
           {/* Interactive Chessboard */}
-          <div className="w-full aspect-square rounded-2xl overflow-hidden border-4 border-slate-800 shadow-2xl relative">
-            <Chessboard 
-              position={fen}
-              onPieceDrop={onPieceDrop}
-              onSquareClick={onSquareClick}
-              customSquareStyles={optionSquares}
-              customArrows={customArrows}
-              customDarkSquareStyle={{ backgroundColor: '#334155' }}
-              customLightSquareStyle={{ backgroundColor: '#cbd5e1' }}
-              boardWidth={512}
-              animationDuration={150}
-              arePiecesDraggable={true}
-            />
+          <div
+            style={{ width: boardWidth, height: boardWidth }}
+            className="rounded-2xl overflow-hidden border-4 border-slate-800 shadow-2xl relative flex items-center justify-center touch-manipulation"
+          >
+            <Chessboard options={chessboardOptions} />
           </div>
 
           {/* Bottom Board Controls & Moves Breadcrumb */}
-          <div className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between shadow-lg space-x-3">
+          <div className="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 sm:p-3 flex items-center justify-between shadow-lg gap-2">
             <button 
               onClick={undoMove}
               disabled={history.length <= 1}
-              className="flex items-center space-x-1.5 py-2 px-3.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all border border-slate-800"
+              className="flex items-center space-x-1 py-2 px-2.5 sm:px-3 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all border border-slate-800 flex-shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Zurück</span>
             </button>
 
+            <button
+              onClick={() => setBoardOrientation(prev => (prev === 'white' ? 'black' : 'white'))}
+              className="flex items-center space-x-1 py-2 px-2.5 sm:px-3 rounded-lg text-xs font-bold text-sky-300 hover:bg-sky-500/10 transition-all border border-slate-800 flex-shrink-0"
+              title="Brett drehen"
+            >
+              <Repeat className="w-3.5 h-3.5" />
+              <span>Brett drehen</span>
+            </button>
+
             {/* Move History Sequence */}
-            <div className="flex-1 overflow-x-auto whitespace-nowrap px-2 py-1 scrollbar-none flex items-center space-x-1 text-xs font-mono">
-              <span className="text-slate-500 font-sans">Verlauf:</span>
+            <div className="flex-1 overflow-x-auto whitespace-nowrap px-1.5 py-1 scrollbar-none flex items-center space-x-1 text-xs font-mono min-w-0">
+              <span className="text-slate-500 font-sans hidden sm:inline">Verlauf:</span>
               {history.map((node, i) => (
                 <span 
                   key={i} 
@@ -2135,7 +2176,7 @@ export default function App() {
             <button 
               onClick={resetToStart}
               disabled={history.length <= 1}
-              className="flex items-center space-x-1.5 py-2 px-3.5 rounded-lg text-xs font-bold text-amber-400 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all border border-slate-800"
+              className="flex items-center space-x-1 py-2 px-2.5 sm:px-3 rounded-lg text-xs font-bold text-amber-400 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all border border-slate-800 flex-shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -2145,7 +2186,7 @@ export default function App() {
         </div>
 
         {/* Right Info Column */}
-        <div className="w-full lg:w-[480px] h-[640px] flex-shrink-0">
+        <div className="w-full lg:w-[480px] h-[560px] lg:h-[640px] flex-shrink-0">
           <SmartInfoPanel 
             currentNode={currentNode} 
             history={history}
