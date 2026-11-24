@@ -26,7 +26,10 @@ import {
   Bot,
   Send,
   Loader2,
-  Repeat
+  Repeat,
+  Layers,
+  Search,
+  Award
 } from 'lucide-react';
 
 // ==========================================
@@ -76,20 +79,36 @@ const openingsDatabase = {
   // --- STARTING POSITION ---
   [INITIAL_FEN]: {
     name: "Schach Startaufstellung",
-    explanation: "Die Partiestartposition. Hier teilt sich die Schachwelt primär in zwei Lager: Die e4-Spieler (taktisch, offene Spiele) und die d4-Spieler (strategisch, geschlossene Spiele).",
+    explanation: "Die Partiestartposition. Hier teilt sich die Schachwelt primär in drei Lager: Die taktischen 1. e4-Spieler, die strategischen 1. d4-Spieler und die hypermodernen Flankenspieler (1. c4 / 1. Nf3).",
     strategicGoals: [
-      "Weiß: Raumgewinn im Zentrum mit e4 oder d4.",
-      "Schwarz: Die weiße Zentrumsdominanz verhindern (z.B. mit c5, e5 oder d5)."
+      "Weiß: Raumgewinn und Kontrolle über die zentralen Felder e4, d4, e5, d5.",
+      "Schwarz: Die weiße Zentrumsdominanz bekämpfen und asymmetrisches Gegenspiel aufbauen."
     ],
-    tacticalMotifs: ["Zentraler Raumkampf", "Entwicklung der Leichtfiguren"],
+    tacticalMotifs: ["Zentraler Raumkampf", "Schnelle Entwicklung der Leichtfiguren"],
     pawnStructure: "Symmetrische Startaufstellung.",
     famousGames: [],
     engineEvaluation: +0.2,
     sidelineNotes: {
-      "e4": "Königsbauer. Führt zu Spanisch, Italienisch oder Sizilianisch.",
-      "d4": "Damenbauer. Führt zu Damengambit oder Indischen Systemen.",
-      "Nf3": "Réti-Eröffnung / Flexibler Eröffnungszug.",
-      "c4": "Englische Eröffnung."
+      "e4": "Königsbauer: Führt zu Sizilianisch, Spanisch, Italienisch, Französisch oder Caro-Kann.",
+      "d4": "Damenbauer: Führt zu Damengambit, Nimzo-Indisch, Königsindisch oder dem Londoner System.",
+      "c4": "Englische Eröffnung: Kontrolliert d5 von der Flanke und führt oft zu umgekehrtem Sizilianisch."
+    }
+  },
+
+  // --- ENGLISH OPENING (1. c4) ---
+  "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq c3 0 1": {
+    name: "Englische Eröffnung (1. c4)",
+    explanation: "Eine hochflexible Flankeneröffnung. Weiß kontrolliert das Feld d5, ohne sofort einen Zentrumsbauern vorzuziehen. Nach 1... e5 spielt Weiß praktisch eine Sizilianische Verteidigung mit einem Mehrtempo!",
+    strategicGoals: [
+      "Weiß: Langfristiger Druck auf der langen Diagonale h1-a8 (oft mit g3 und Lg2).",
+      "Schwarz: Mit 1... e5 das Zentrum besetzen oder mit 1... c5 symmetrisch antworten."
+    ],
+    tacticalMotifs: ["Kontrolle über d5", "Fianchetto-Druck auf den Damenflügel"],
+    pawnStructure: "Asymmetrische Flankenstruktur.",
+    famousGames: ["Kasparov vs. Karpov, WM 1987", "Botwinnik Meisterpartien"],
+    engineEvaluation: +0.2,
+    sidelineNotes: {
+      "e5": "Umgekehrtes Sizilianisch – der dynamischste Gegenschlag im Zentrum."
     }
   },
 
@@ -451,20 +470,100 @@ const openingsDatabase = {
   // 1. e4 c5
   "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2": {
     name: "Sizilianische Verteidigung (1. e4 c5)",
-    explanation: "Die schärfste und beliebteste Antwort auf 1. e4. Schwarz opfert keine Initiative im Zentrum, sondern greift das Feld d4 von der Seite an. Weiß spielt meist 2. Nf3, um 3. d4 vorzubereiten.",
+    explanation: "Die schärfste, populärste und erfolgreichste Antwort auf 1. e4 auf Großmeister-Niveau. Schwarz verhindert ein symmetrisches Zentrum und greift d4 asymmetrisch von der Flanke an. Weiß hat nun die Wahl zwischen dem Offenen Sizilianisch (2. Nf3) und den gefährlichen Anti-Sizilianern (Geschlossenes Sizilianisch 2. Nc3, Alapin 2. c3, Grand Prix 2. f4).",
     strategicGoals: [
-      "Weiß bereitet den Durchbruch 3. d4 vor (Offenes Sizilianisch).",
-      "Schwarz plant nach d4 den Tausch ...cxd4, um die halboffene c-Linie zu erhalten."
+      "Weiß 2. Nf3: Bereitet den zentralen Durchbruch 3. d4 vor (Offenes Sizilianisch).",
+      "Weiß 2. Nc3: Geschlossenes Sizilianisch – ruhiger Aufbau mit g3/Lg2 und langfristigem Königsflügel-Angriff.",
+      "Weiß 2. c3: Alapin-Variante – errichtet ein klassisches Bauernzentrum mit d4.",
+      "Schwarz: Kontrolle über d4, halboffene c-Linie und Gegenspiel am Damenflügel."
     ],
-    tacticalMotifs: ["Zentrales Bauernübergewicht für Schwarz nach Tausch auf d4"],
+    tacticalMotifs: ["Asymmetrisches Bauernübergewicht im Zentrum (d6+e6 vs e4)"],
     pawnStructure: "Asymmetrische Bauernstruktur c5 vs e4.",
-    famousGames: ["Kasparov vs. Karpov, 1985"],
+    famousGames: ["Kasparov vs. Karpov, 1985", "Spassky vs. Geller, 1968"],
     engineEvaluation: +0.25,
     sidelineNotes: {
-      "Nf3": "Offenes Sizilianisch (Hauptpfad zu Najdorf, Dragon, Scheveningen).",
-      "c3": "Alapin-Variante (Weiß will ein starkes Bauernzentrum mit c3+d4 bauen).",
-      "Nc3": "Geschlossenes Sizilianisch (Vermeidet schnelles d4).",
-      "f4": "Grand-Prix-Angriff (Aggressiver Flügelangriff)."
+      "Nf3": "Offenes Sizilianisch – Hauptpfad zu Najdorf, Drache, Sveshnikov, Taimanov & Scheveningen.",
+      "Nc3": "Geschlossenes Sizilianisch – umgeht die scharfe d4-Theorie und zielt auf Königsangriff.",
+      "c3": "Alapin-Variante – Weiß baut ein starkes Bauernzentrum mit c3 + d4 auf.",
+      "d4": "Smith-Morra-Gambit – Weiß opfert einen Bauern für rasanten Entwicklungsvorsprung.",
+      "f4": "Grand-Prix-Angriff – direkter, aggressiver Sturm am Königsflügel."
+    }
+  },
+
+  // 1. e4 c5 2. Nc3 (Geschlossenes Sizilianisch)
+  "rnbqkbnr/pp1ppppp/8/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 2": {
+    name: "Geschlossenes Sizilianisch (2. Sc3)",
+    explanation: "Das Geschlossene Sizilianisch! Weiß verzichtet bewusst auf ein frühes d2-d4, um der gewaltigen Theorie von Najdorf oder Drache auszuweichen. Stattdessen fianchettiert Weiß meist seinen Königsläufer (g3, Lg2), spielt d3 und bereitet einen gefährlichen Bauernsturm am Königsflügel mit f4-f5 vor.",
+    strategicGoals: [
+      "Weiß: Harmonischer Aufbau mit g3, Lg2, d3, f4 und kontrolliertem Angriff am Königsflügel.",
+      "Schwarz: Raumgewinn am Damenflügel mit ...Sc6, ...g6, ...Lg7, ...Tb8 und ...b5-b4.",
+      "Strategischer Vorteil: Weiß behält alle Figuren auf dem Brett und kann das Zentrum geschickt blockieren."
+    ],
+    tacticalMotifs: ["Königsangriff mit f4-f5 und Lh6", "Kontrolle über das Feld d5", "Chameleon-Option mit Sge2 und spätem d4"],
+    pawnStructure: "Geschlossene Struktur: Weiß mit e4/d3/f4 gegen Schwarz mit c5/d6/e6.",
+    famousGames: ["Spassky vs. Geller, Kandidatenturnier 1968", "Carlsen vs. Nakamura"],
+    engineEvaluation: +0.2,
+    sidelineNotes: {
+      "Nc6": "Hauptzug im Geschlossenen Sizilianisch – verstärkt die Kontrolle über d4 und bereitet ...g6 vor.",
+      "d6": "Flexible Zugfolge, hält die Option auf ...Sf6 oder ...g6 offen."
+    }
+  },
+
+  // 1. e4 c5 2. Nc3 Nc6
+  "r1bqkbnr/pp1ppppp/2n5/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 3": {
+    name: "Geschlossenes Sizilianisch: 2... Sc6",
+    explanation: "Schwarz entwickelt seinen Damenflügel-Springer und verstärkt die Kontrolle über d4. Jetzt zeigt Weiß seine wahren Absichten: Klassisches Fianchetto (3. g3), der scharfe Grand-Prix-Angriff (3. f4) oder das flexible Chameleon-System (3. Sge2).",
+    strategicGoals: [
+      "Weiß 3. g3: Klassisches Geschlossenes Sizilianisch mit Fianchetto und f4.",
+      "Weiß 3. f4: Grand-Prix-Angriff – maximaler Druck auf f7 und e5.",
+      "Weiß 3. Nge2: Chameleon-System – hält die Option offen, doch noch d4 zu spielen."
+    ],
+    tacticalMotifs: ["Kampf um das zentrale Schlüsselfeld d5"],
+    pawnStructure: "Geschlossenes Sizilianisch Grundstruktur.",
+    famousGames: ["Spassky vs. Geller, 1968"],
+    engineEvaluation: +0.2,
+    sidelineNotes: {
+      "g3": "Klassisches Geschlossenes Sizilianisch (Spassky-System) – strategisch extrem tief.",
+      "f4": "Grand-Prix-Angriff – direkter Angriff auf den Königsflügel.",
+      "Nge2": "Chameleon-Variante – täuscht Geschlossen an, kann aber jederzeit mit d4 öffnen."
+    }
+  },
+
+  // 1. e4 c5 2. c3 (Alapin-Variante)
+  "rnbqkbnr/pp1ppppp/8/2p5/4P3/2P5/PP1P1PPP/RNBQKBNR b KQkq - 0 2": {
+    name: "Sizilianisch: Alapin-Variante (2. c3)",
+    explanation: "Die Alapin-Variante ist die beliebteste Waffe gegen Sizilianisch-Spieler, die keine offenen Stellungen mögen. Weiß will im nächsten Zug mit 3. d4 ein ideales Bauernzentrum errichten und nach ...cxd4 mit cxd4 zurückschlagen.",
+    strategicGoals: [
+      "Weiß: Ein starkes Bauernzentrum mit d4 und e4 errichten.",
+      "Schwarz: Das weiße Zentrum sofort mit 2... Sf6 (angreift e4) oder 2... d5 (Gegenschlag) unter Druck setzen."
+    ],
+    tacticalMotifs: ["Isolierter Damenbauer (IQP) für Weiß", "Schneller Gegenschlag im Zentrum"],
+    pawnStructure: "Weiß strebt d4+e4 an; oft entsteht ein isolierter d4-Bauer.",
+    famousGames: ["Sveshnikov Meisterpartien", "Tiviakov Meisterpartien"],
+    engineEvaluation: +0.2,
+    sidelineNotes: {
+      "Nf6": "Hauptantwort: Greift sofort e4 an und provoziert 3. e5 Sd5.",
+      "d5": "Sofortiger Zentrumsschlag: Führt nach 3. exd5 Dxd5 zu aktivem Figurenspiel."
+    }
+  },
+
+  // 1. e4 c5 2. Nf3
+  "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2": {
+    name: "Offenes Sizilianisch: 2. Sf3",
+    explanation: "Weiß entwickelt den Springer auf sein natürlichstes Feld und bereitet den Vorstoß 3. d4 vor. Schwarz hat hier drei große Hauptrichtungen: 2... d6 (Najdorf/Drache), 2... Nc6 (Sveshnikov/Beschleunigter Drache) oder 2... e6 (Taimanov/Kan).",
+    strategicGoals: [
+      "Schwarz 2... d6: Kontrolliert e5 und bereitet Najdorf oder Drache vor.",
+      "Schwarz 2... Nc6: Flexibel für Sveshnikov, Beschleunigter Drache oder Klassisch.",
+      "Schwarz 2... e6: Bereitet Taimanov, Kan oder Scheveningen vor."
+    ],
+    tacticalMotifs: ["Kampf um das zentrale Feld d4"],
+    pawnStructure: "Sizilianische Grundstruktur.",
+    famousGames: [],
+    engineEvaluation: +0.25,
+    sidelineNotes: {
+      "d6": "Klassische Vorbereitung für Najdorf, Drache und Scheveningen.",
+      "Nc6": "Führt zu Sveshnikov, Beschleunigtem Drachen oder der Rossolimo-Variante (3. Bb5).",
+      "e6": "Führt zum flexiblen Taimanov- oder Kan-System."
     }
   },
 
@@ -564,6 +663,57 @@ const openingsDatabase = {
     pawnStructure: "Klassische Najdorf-Struktur. Schwarz spielt oft e5 (zwingt Sd4 weg), was d5 zu einem Vorposten für Weiß macht.",
     famousGames: ["Anand vs. Kasparov, 1999 (Sizilianisches Gemetzel)"],
     engineEvaluation: +0.4
+  },
+
+  // --- FRANZÖSISCHE VERTEIDIGUNG (1. e4 e6) ---
+  "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2": {
+    name: "Französische Verteidigung (1... e6)",
+    explanation: "Ein strategisches Bollwerk! Schwarz bereitet 2... d5 vor, um das weiße Zentrum frontal herauszufordern. Im Gegensatz zu Caro-Kann wird der weißfeldrige Läufer c8 vorübergehend eingesperrt, dafür erhält Schwarz aber sofortige Gegenschläge mit ...c5.",
+    strategicGoals: [
+      "Schwarz: Mit ...d5 und ...c5 die weiße Bauernkette im Zentrum untergraben.",
+      "Weiß: Raumvorteil am Königsflügel nutzen und den eingesperrten Lc8 ausnutzen."
+    ],
+    tacticalMotifs: ["Angriff auf die Bauernketten-Basis d4 mit ...c5 und ...Db6"],
+    pawnStructure: "Charakteristische blockierte Bauernketten (e5/d4 vs e6/d5).",
+    famousGames: ["Botwinnik Meisterpartien", "Korchnoi Meisterpartien"],
+    engineEvaluation: +0.2,
+    sidelineNotes: {
+      "d4": "Hauptzug – besetzt das volle Zentrum vor 2... d5."
+    }
+  },
+
+  // --- NIMZO-INDISCH (1. d4 Nf6 2. c4 e6 3. Nc3 Bb4) ---
+  "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4": {
+    name: "Nimzo-Indische Verteidigung (3... Lb4)",
+    explanation: "Eine der angesehensten Eröffnungen der Schachgeschichte! Schwarz entwickelt blitzschnell, bereitet die kurze Rochade vor und fesselt den Springer auf c3, um das zentrale Schlüsselfeld e4 unter Kontrolle zu halten.",
+    strategicGoals: [
+      "Schwarz: Kontrolle über e4, schnelle Entwicklung und auf Wunsch Abtausch ...Lxc3 (erzeugt Doppelbauern).",
+      "Weiß: Das Läuferpaar und ein starkes Bauernzentrum aufbauen."
+    ],
+    tacticalMotifs: ["Fesselung auf c3", "Doppelbauern-Struktur c3/c4 vs Läuferpaar"],
+    pawnStructure: "Asymmetrisch: Oft tauscht Schwarz auf c3 und blockiert die weißen Doppelbauern.",
+    famousGames: ["Capablanca vs. Nimzowitsch", "Karpov vs. Kasparov"],
+    engineEvaluation: +0.15,
+    sidelineNotes: {
+      "e3": "Rubinstein-System – der klassische, solide Aufbau von Weiß."
+    }
+  },
+
+  // --- LONDONER SYSTEM (1. d4 d5 2. Nf3 Nf6 3. Bf4) ---
+  "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq - 3 3": {
+    name: "Londoner System (3. Lf4)",
+    explanation: "Das extrem beliebte, universelle Pyramiden-System! Weiß entwickelt den schwarzfeldrigen Läufer außerhalb der Bauernkette nach f4, bevor e3 gespielt wird. Dadurch entsteht eine felsenfeste Stellung mit klaren Angriffsplänen am Königsflügel.",
+    strategicGoals: [
+      "Weiß: Bauernpyramide c3-d4-e3 errichten, den Außenposten e5 besetzen und am Königsflügel angreifen.",
+      "Schwarz: Das Zentrum sofort mit ...c5 und ...Sc6 herausfordern."
+    ],
+    tacticalMotifs: ["Außenposten auf e5", "Griechisches Läuferopfer auf h7 (Lxh7+)"],
+    pawnStructure: "Solide weiße Bauernpyramide auf dunklen Feldern (c3, d4, e3).",
+    famousGames: ["Carlsen vs. Karjakin", "Kamsky Meisterpartien"],
+    engineEvaluation: +0.15,
+    sidelineNotes: {
+      "c5": "Der energischste Gegenschlag im Zentrum gegen das Londoner System."
+    }
   },
 
   // ==========================================
@@ -842,6 +992,308 @@ const MASTER_GAMES = [
       23: "Beide Großmeister stürmen gleichzeitig auf entgegengesetzten Flügeln.",
       34: "17... b3! Anands gewaltiger Damenflügel-Durchbruch."
     }
+  },
+  {
+    id: "spassky_geller_1968",
+    title: "Spassky vs. Geller (1968)",
+    event: "Kandidatenturnier Suchumi - Partie 6",
+    eco: "B25 - Geschlossenes Sizilianisch",
+    description: "Boris Spasskys Lehrstück im Geschlossenen Sizilianisch! Zeigt perfekt, wie Weiß mit Fianchetto, f4-f5 und präziser Figurenkoordination den schwarzen König überrennt.",
+    moves: [
+      "e4", "c5", "Nc3", "d6", "g3", "Nc6", "Bg2", "g6", "d3", "Bg7",
+      "f4", "Nf6", "Nf3", "O-O", "O-O", "Rb8", "h3", "b5", "a3", "a5",
+      "Be3", "b4", "axb4", "axb4", "Ne2", "Bb7", "Qd2", "Ra8", "Rab1", "Qa5",
+      "b3"
+    ],
+    comments: {
+      2: "2. Nc3 eröffnet das Geschlossene Sizilianisch.",
+      6: "4. Bg2 – der Fianchetto-Läufer beherrscht die lange Diagonale.",
+      10: "6. f4 bereitet den typischen Königsflügel-Vorstoß f5 vor.",
+      17: "9... b5! Schwarz startet seinen Gegenangriff am Damenflügel.",
+      26: "14. Qd2 – Spassky verbindet seine Türme und bereitet Lh6 vor."
+    }
+  },
+  {
+    id: "kasparov_anand_dragon_1995",
+    title: "Kasparov vs. Anand (1995)",
+    event: "PCA Weltmeisterschaft - Partie 11",
+    eco: "B78 - Sizilianischer Drache",
+    description: "Garry Kasparov zerlegt Vishy Anands Sizilianischen Drachen im Jugoslawischen Angriff mit einem unvergesslichen Turmopfer.",
+    moves: [
+      "e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "g6",
+      "Be3", "Bg7", "f3", "O-O", "Qd2", "Nc6", "Bc4", "Bd7", "O-O-O", "Rc8",
+      "Bb3", "Ne5", "h4", "h5", "Bg5", "Rc5", "Kb1", "Re8", "g4", "hxg4",
+      "f4", "Nc4", "Qd3", "Qc8", "Bxf6", "Bxf6", "Nd5", "Bg7", "f5"
+    ],
+    comments: {
+      9: "5... g6! Anand wählt den scharfen Sizilianischen Drachen.",
+      18: "10. O-O-O – entgegengesetzte Rochaden garantieren ein Feuerwerk.",
+      22: "12. h4 – der Startschuss für den weißen Bauernsturm.",
+      28: "15. g4! Kasparov reißt die Linien vor dem schwarzen König auf."
+    }
+  }
+];
+
+// ==========================================
+// 3.5 OPENING MASTERCLASS CATALOG (QUICK-JUMP ATLAS)
+// ==========================================
+const OPENING_CATALOG = [
+  // SIZILIANISCH KOMPLETT
+  {
+    id: "sicilian-closed",
+    category: "Sizilianisch",
+    eco: "B25",
+    name: "Geschlossenes Sizilianisch (Fianchetto)",
+    badge: "Strategischer Königsangriff",
+    summary: "Weiß meidet die offene d4-Theorie, baut mit g3/Lg2/d3/f4 auf und startet einen gefährlichen Angriff am Königsflügel.",
+    moves: ["e4", "c5", "Nc3", "Nc6", "g3", "g6", "Bg2", "Bg7", "d3", "d6", "f4", "e6", "Nf3", "Nge7", "O-O", "O-O"]
+  },
+  {
+    id: "sicilian-chameleon",
+    category: "Sizilianisch",
+    eco: "B23",
+    name: "Geschlossenes Sizilianisch: Chameleon (3. Nge2)",
+    badge: "Flexibler d4-Hebel",
+    summary: "Weiß hält die Stellung zunächst geschlossen und schlägt dann im perfekten Moment mit d4 doch im Zentrum zu.",
+    moves: ["e4", "c5", "Nc3", "Nc6", "Nge2", "g6", "d4", "cxd4", "Nxd4", "Bg7", "Be3", "Nf6", "Bc4", "O-O"]
+  },
+  {
+    id: "sicilian-grand-prix",
+    category: "Sizilianisch",
+    eco: "B23",
+    name: "Grand-Prix-Angriff (2. Nc3 Nc6 3. f4)",
+    badge: "Aggressiver Sturm",
+    summary: "Direkter Angriff auf den schwarzen Königsflügel mit f4-f5, Sf3, Lb5/Lc4 und De1-h4.",
+    moves: ["e4", "c5", "Nc3", "Nc6", "f4", "g6", "Nf3", "Bg7", "Bb5", "Nd4", "O-O", "Nxb5", "Nxb5", "d5"]
+  },
+  {
+    id: "sicilian-alapin",
+    category: "Sizilianisch",
+    eco: "B22",
+    name: "Sizilianisch: Alapin-Variante (2. c3)",
+    badge: "Anti-Sizilianisch Zentrum",
+    summary: "Weiß errichtet mit c3 und d4 ein klassisches Bauernzentrum und umgeht alle offenen Sizilianisch-Systeme.",
+    moves: ["e4", "c5", "c3", "Nf6", "e5", "Nd5", "d4", "cxd4", "Nf3", "Nc6", "cxd4", "d6"]
+  },
+  {
+    id: "sicilian-smith-morra",
+    category: "Sizilianisch",
+    eco: "B21",
+    name: "Smith-Morra-Gambit (2. d4 cxd4 3. c3)",
+    badge: "Taktisches Bauernopfer",
+    summary: "Weiß opfert den c-Bauern für blitzschnelle Entwicklung, offene c-/d-Linien und direkten Druck auf f7.",
+    moves: ["e4", "c5", "d4", "cxd4", "c3", "dxc3", "Nxc3", "Nc6", "Nf3", "d6", "Bc4", "e6", "O-O", "Nf6"]
+  },
+  {
+    id: "sicilian-najdorf",
+    category: "Sizilianisch",
+    eco: "B90",
+    name: "Sizilianisch Najdorf (Englischer Angriff)",
+    badge: "Königsklasse 5... a6",
+    summary: "Die schärfste Waffe auf Weltmeisterschaftsniveau: Weiß stürmt mit Le3/f3/g4, Schwarz kontert mit ...e5 und ...b5.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6", "Be3", "e5", "Nb3", "Be6", "f3"]
+  },
+  {
+    id: "sicilian-dragon",
+    category: "Sizilianisch",
+    eco: "B78",
+    name: "Sizilianischer Drache (Jugoslawischer Angriff)",
+    badge: "Entgegengesetzte Rochaden",
+    summary: "Der schwarze Drachenläufer auf g7 zielt auf den weißen Damenflügel, während Weiß mit h4-h5 Matt droht.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "g6", "Be3", "Bg7", "f3", "O-O", "Qd2", "Nc6", "Bc4", "Bd7", "O-O-O"]
+  },
+  {
+    id: "sicilian-accelerated-dragon",
+    category: "Sizilianisch",
+    eco: "B36",
+    name: "Beschleunigter Drache (Maroczy-Aufbau)",
+    badge: "Tempo-Gewinn ...d5",
+    summary: "Schwarz spart ...d6 ein, um ...d5 in einem Zug zu spielen; Weiß antwortet mit dem raumgreifenden Maroczy-Bind c4.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "g6", "c4", "Bg7", "Be3", "Nf6", "Nc3", "O-O"]
+  },
+  {
+    id: "sicilian-sveshnikov",
+    category: "Sizilianisch",
+    eco: "B33",
+    name: "Sizilianisch: Sveshnikov-Variante (5... e5)",
+    badge: "Dynamisches Gegenspiel",
+    summary: "Schwarz akzeptiert ein Loch auf d5, gewinnt dafür aber das Läuferpaar, aktive Figuren und den f5-Hebel.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "e5", "Ndb5", "d6", "Bg5", "a6", "Na3", "b5"]
+  },
+  {
+    id: "sicilian-taimanov",
+    category: "Sizilianisch",
+    eco: "B48",
+    name: "Sizilianisch: Taimanov-Variante (2... e6 4... Nc6)",
+    badge: "Harmonische Flexibilität",
+    summary: "Schwarz hält den d-Bauern zurück und koordiniert Dc7, Sc6 und Lb4 für schnellen Gegendruck auf e4.",
+    moves: ["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "Nc6", "Nc3", "Qc7", "Be3", "a6", "Qd2", "Nf6"]
+  },
+  {
+    id: "sicilian-kan",
+    category: "Sizilianisch",
+    eco: "B42",
+    name: "Sizilianisch: Kan-Variante (2... e6 4... a6)",
+    badge: "Igel- & Flexibilitäts-System",
+    summary: "Maximale Elastizität: Schwarz verhindert Sb5 und kann je nach weißem Aufbau in eine Igel-Struktur wechseln.",
+    moves: ["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "a6", "Bd3", "Bc5", "Nb3", "Ba7", "O-O", "Nc6"]
+  },
+  {
+    id: "sicilian-scheveningen",
+    category: "Sizilianisch",
+    eco: "B81",
+    name: "Sizilianisch: Scheveningen (Keres-Angriff)",
+    badge: "Kleines Zentrum d6 + e6",
+    summary: "Das kompakte 'kleine Zentrum' trifft auf den extrem aggressiven Keres-Angriff mit 6. g4.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "e6", "g4", "h6", "h4", "Nc6"]
+  },
+  {
+    id: "sicilian-rossolimo",
+    category: "Sizilianisch",
+    eco: "B30",
+    name: "Rossolimo-Variante (2... Nc6 3. Bb5)",
+    badge: "Positioneller Druck",
+    summary: "Weiß fesselt den Sc6, droht Doppelbauern auf c6 und spielt eine tief strategische Positionspartie.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "Bb5", "g6", "Bxc6", "dxc6", "d3", "Bg7", "h3", "Nf6"]
+  },
+
+  // 1. e4 WELTERÖFFNUNGEN
+  {
+    id: "ruy-lopez-breyer",
+    category: "1. e4 Klassisch",
+    eco: "C95",
+    name: "Spanische Partie (Breyer-System)",
+    badge: "Königin der Eröffnungen",
+    summary: "Tiefe strategische Manöver: Weiß bereitet d4 vor, Schwarz gruppiert seinen Springer über b8 nach d7 um.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7", "Re1", "b5", "Bb3", "d6", "c3", "O-O", "h3", "Nb8"]
+  },
+  {
+    id: "ruy-lopez-berlin",
+    category: "1. e4 Klassisch",
+    eco: "C67",
+    name: "Spanisch: Berliner Verteidigung",
+    badge: "Die Berliner Mauer",
+    summary: "Kramniks berühmte Waffe: Früher Damentausch, bei dem Schwarz sein Läuferpaar gegen die weiße Bauernstruktur einsetzt.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "Nf6", "O-O", "Nxe4", "d4", "Nd6", "Bxc6", "dxc6", "dxe5", "Nf5", "Qxd8+", "Kxd8"]
+  },
+  {
+    id: "italian-giuoco-piano",
+    category: "1. e4 Klassisch",
+    eco: "C54",
+    name: "Italienische Partie (Giuoco Piano)",
+    badge: "Harmonisches Zentrum",
+    summary: "Klassischer Aufbau mit c3 und d3/d4, Manövern des Springers über d2-f1-g3 und Druck auf f7.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d3", "d6", "O-O", "a6"]
+  },
+  {
+    id: "scotch-game",
+    category: "1. e4 Klassisch",
+    eco: "C45",
+    name: "Schottische Partie (3. d4)",
+    badge: "Sofortige Zentrumsöffnung",
+    summary: "Weiß sprengt das Zentrum schon im 3. Zug, gewinnt Raum und zwingt Schwarz zu aktivem Figurenspiel.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "c3", "Nge7"]
+  },
+  {
+    id: "french-advance",
+    category: "1. e4 Klassisch",
+    eco: "C02",
+    name: "Französische Verteidigung (Vorstoßvariante)",
+    badge: "Bauernketten-Kampf",
+    summary: "Weiß gewinnt Raum mit e5, Schwarz attackiert die Kettenbasis d4 mit ...c5, ...Sc6 und ...Db6.",
+    moves: ["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Qb6", "a3", "c4"]
+  },
+  {
+    id: "french-winawer",
+    category: "1. e4 Klassisch",
+    eco: "C18",
+    name: "Französisch: Winawer-Variante (3... Bb4)",
+    badge: "Scharfe Asymmetrie",
+    summary: "Schwarz tauscht auf c3, zertrümmert die weiße Struktur und greift g2 an, während Weiß am Königsflügel stürmt.",
+    moves: ["e4", "e6", "d4", "d5", "Nc3", "Bb4", "e5", "c5", "a3", "Bxc3+", "bxc3", "Ne7", "Qg4"]
+  },
+  {
+    id: "caro-kann-classical",
+    category: "1. e4 Klassisch",
+    eco: "B18",
+    name: "Caro-Kann: Klassische Variante (4... Lf5)",
+    badge: "Ultrafeste Struktur",
+    summary: "Schwarz entwickelt den weißfeldrigen Läufer außerhalb der Bauernkette nach f5 und erhält eine makellose Struktur.",
+    moves: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5", "Ng3", "Bg6", "h4", "h6"]
+  },
+  {
+    id: "scandinavian-main",
+    category: "1. e4 Klassisch",
+    eco: "B01",
+    name: "Skandinavische Verteidigung (3... Da5)",
+    badge: "Sofortige Klärung",
+    summary: "Schwarz löst die Zentrumsspannung im 1. Zug auf und baut eine solide Caro-Kann-ähnliche Kette mit c6 und e6.",
+    moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "c6", "Bc4", "Bf5"]
+  },
+
+  // 1. d4 & FLANKENSPIELE
+  {
+    id: "qgd-tartakower",
+    category: "1. d4 & Flanke",
+    eco: "D58",
+    name: "Damengambit Abgelehnt (Tartakower)",
+    badge: "Strategischer Klassiker",
+    summary: "Schwarz löst das Problem des eingesperrten Lc8 durch ...h6, ...b6 und Fianchetto auf b7.",
+    moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7", "e3", "O-O", "Nf3", "h6", "Bh4", "b6"]
+  },
+  {
+    id: "slav-defense",
+    category: "1. d4 & Flanke",
+    eco: "D17",
+    name: "Slawische Verteidigung (2... c6)",
+    badge: "Solides Zentrum + aktiver Lc8",
+    summary: "Schwarz stützt d5 mit c6, hält die Diagonale für Lf5 offen und schlägt auf c4 im richtigen Moment.",
+    moves: ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bf5", "e3", "e6"]
+  },
+  {
+    id: "nimzo-indian",
+    category: "1. d4 & Flanke",
+    eco: "E46",
+    name: "Nimzo-Indische Verteidigung (3... Lb4)",
+    badge: "Fesselung & e4-Kontrolle",
+    summary: "Schwarz kontrolliert e4 durch die Fesselung auf c3 und setzt auf harmonische Entwicklung.",
+    moves: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O", "Bd3", "d5", "Nf3", "c5"]
+  },
+  {
+    id: "kings-indian",
+    category: "1. d4 & Flanke",
+    eco: "E97",
+    name: "Königsindische Verteidigung (Mar del Plata)",
+    badge: "Kompromissloser Königsangriff",
+    summary: "Weiß stürmt am Damenflügel (c5/b4), während Schwarz mit ...e5 und ...f5-f4 den weißen König attackiert.",
+    moves: ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "Nf3", "O-O", "Be2", "e5", "O-O", "Nc6"]
+  },
+  {
+    id: "grunfeld-indian",
+    category: "1. d4 & Flanke",
+    eco: "D85",
+    name: "Grünfeld-Indische Verteidigung (3... d5)",
+    badge: "Hypermoderne Zentrums-Sprengung",
+    summary: "Schwarz überlässt Weiß ein breites Bauernzentrum, um es anschließend mit Lg7, c5 und Nc6 unter Beschuss zu nehmen.",
+    moves: ["d4", "Nf6", "c4", "g6", "Nc3", "d5", "cxd5", "Nxd5", "e4", "Nxc3", "bxc3", "Bg7", "Bc4", "c5"]
+  },
+  {
+    id: "london-system",
+    category: "1. d4 & Flanke",
+    eco: "D02",
+    name: "Londoner System (3. Lf4)",
+    badge: "Solide Pyramide & e5-Kontrolle",
+    summary: "Universeller, verlässlicher Aufbau mit c3-d4-e3, Lf4 und starkem Angriffspotenzial auf dem Königsflügel.",
+    moves: ["d4", "d5", "Nf3", "Nf6", "Bf4", "c5", "e3", "Nc6", "c3", "e6", "Nbd2", "Bd6"]
+  },
+  {
+    id: "english-opening",
+    category: "1. d4 & Flanke",
+    eco: "A28",
+    name: "Englische Eröffnung (Umgekehrtes Sizilianisch)",
+    badge: "Flankenkontrolle & Fianchetto",
+    summary: "Weiß spielt ein Sizilianisch mit einem vollen Mehrtempo und dominiert die lange Diagonale mit Lg2.",
+    moves: ["c4", "e5", "Nc3", "Nf6", "Nf3", "Nc6", "g3", "d5", "cxd5", "Nxd5", "Bg2", "Nb6"]
   }
 ];
 
@@ -872,22 +1324,27 @@ function buildMasterTree() {
           lastKnownData = openingsDatabase[newFen];
         }
 
-        if (!currNode.children[moveSan]) {
-          let nodeData = openingsDatabase[newFen];
+        let explicitNodeData = openingsDatabase[newFen] ? { ...openingsDatabase[newFen] } : null;
 
-          // If a custom unique note is provided for this step in the sequence, apply it!
-          if (customStepNotes[stepIdx]) {
-            nodeData = {
-              name: customStepNotes[stepIdx].title,
-              explanation: customStepNotes[stepIdx].explanation,
-              strategicGoals: customStepNotes[stepIdx].goals || ["Stellung kontrollieren", "Figuren harmonisch entwickeln"],
-              tacticalMotifs: customStepNotes[stepIdx].motifs || ["Zentrumsdruck", "Prophylaxe"],
-              pawnStructure: customStepNotes[stepIdx].structure || "Asymmetrisch und flexibel",
-              sidelineNotes: customStepNotes[stepIdx].sidelineNotes || {},
-              engineEvaluation: 0.25
-            };
-          } else if (!nodeData && lastKnownData) {
-            // Inheritance with customized step counter explanation for deep richness
+        if (customStepNotes[stepIdx]) {
+          explicitNodeData = {
+            ...(explicitNodeData || {}),
+            name: customStepNotes[stepIdx].title,
+            explanation: customStepNotes[stepIdx].explanation,
+            strategicGoals: customStepNotes[stepIdx].goals || explicitNodeData?.strategicGoals || ["Stellung kontrollieren", "Figuren harmonisch entwickeln"],
+            tacticalMotifs: customStepNotes[stepIdx].motifs || explicitNodeData?.tacticalMotifs || ["Zentrumsdruck", "Prophylaxe"],
+            pawnStructure: customStepNotes[stepIdx].structure || explicitNodeData?.pawnStructure || "Asymmetrisch und flexibel",
+            sidelineNotes: {
+              ...(explicitNodeData?.sidelineNotes || {}),
+              ...(customStepNotes[stepIdx].sidelineNotes || {})
+            },
+            engineEvaluation: customStepNotes[stepIdx].eval ?? explicitNodeData?.engineEvaluation ?? 0.25
+          };
+        }
+
+        if (!currNode.children[moveSan]) {
+          let nodeData = explicitNodeData;
+          if (!nodeData && lastKnownData) {
             nodeData = {
               ...lastKnownData,
               name: `${lastKnownData.name} (Zug ${stepIdx + 1}: ${moveSan})`,
@@ -902,6 +1359,21 @@ function buildMasterTree() {
             children: {},
             encyclopediaData: nodeData || null
           };
+        } else if (explicitNodeData) {
+          // Upgrade existing shared node if a richer explicit explanation is provided
+          const existing = currNode.children[moveSan].encyclopediaData;
+          currNode.children[moveSan].encyclopediaData = {
+            ...(existing || {}),
+            ...explicitNodeData,
+            sidelineNotes: {
+              ...(existing?.sidelineNotes || {}),
+              ...(explicitNodeData.sidelineNotes || {})
+            }
+          };
+        }
+
+        if (currNode.children[moveSan].encyclopediaData) {
+          lastKnownData = currNode.children[moveSan].encyclopediaData;
         }
         currNode = currNode.children[moveSan];
       } catch (e) {
@@ -932,7 +1404,268 @@ function buildMasterTree() {
     14: { title: "8. f3 (Prophylaxe & Sturm)", explanation: "Bereitet g4 vor und kontrolliert das wichtige Feld g4, bevor die lange Rochade erfolgt." }
   });
 
-  // 2. Ruy Lopez (Spanish) Breyer & Chigorin
+  // 1b. CLOSED SICILIAN (GESCHLOSSENES SIZILIANISCH) - Main Fianchetto Line
+  addPath(["e4", "c5", "Nc3", "Nc6", "g3", "g6", "Bg2", "Bg7", "d3", "d6", "f4", "e6", "Nf3", "Nge7", "O-O", "O-O", "Be3", "Nd4"], {
+    2: {
+      title: "2. Sc3 (Geschlossenes Sizilianisch)",
+      explanation: "Strategischer Vorteil: Weiß verweigert dem Sizilianer die gewohnten offenen Linien. Alle Figuren bleiben auf dem Brett, was zu einem tiefen positionellen Manöverspiel mit versteckten Angriffs-Chancen am Königsflügel führt.",
+      goals: ["Weiß: Aufbau mit g3, Lg2, d3 und f4.", "Schwarz: Kontrolle über d4 festigen und Damenflügel-Expansion vorbereiten."],
+      motifs: ["Vermeidung der offenen Najdorf-/Drachen-Theorie", "Langfristiger Königsflügel-Aufbau"],
+      structure: "Geschlossenes Zentrum: c5 vs e4 ohne frühen Abtausch.",
+      sidelineNotes: {
+        "Nc6": "Hauptantwort: Kontrolliert d4 maximal und bereitet ...g6 vor.",
+        "d6": "Flexible Alternative: Hält sich Optionen gegen 3. f4 offen."
+      }
+    },
+    3: {
+      title: "2... Sc6 (Zentrumskontrolle)",
+      explanation: "Schwarz stellt seinen Springer auf das optimale Entwicklungsfeld. Dadurch wird ein späteres d2-d4 von Weiß fast unmöglich, und Schwarz bereitet das Fianchetto ...g6 / ...Lg7 vor.",
+      goals: ["Schwarz: Das Feld d4 eisenhart kontrollieren.", "Weiß: Entscheidung zwischen ruhigem Fianchetto (3. g3), scharfem Angriff (3. f4) oder flexiblem 3. Sge2."],
+      sidelineNotes: {
+        "g3": "Klassisches Geschlossenes Sizilianisch (Spassky-Stil): Harmonisch, tief und gefährlich.",
+        "f4": "Grand-Prix-Angriff: Sofortiger Sturm am Königsflügel.",
+        "Nge2": "Chameleon-System: Hält die Option auf ein überraschendes d4 offen."
+      }
+    },
+    4: {
+      title: "3. g3 (Fianchetto-Vorbereitung)",
+      explanation: "Strategischer Vorteil: Der Läufer auf g2 wird zum stärksten Angreifer im weißen Lager. Er schützt den eigenen König und zielt gleichzeitig über die Diagonale h1-a8 direkt auf den schwarzen Damenflügel.",
+      goals: ["Weiß: Lg2 entwickeln und das Zentrum mit d3 stützen.", "Schwarz: Mit ...g6 und ...Lg7 symmetrisch auf der langen Diagonale kontern."]
+    },
+    5: {
+      title: "3... g6 (Spiegel-Fianchetto)",
+      explanation: "Schwarz bereitet ebenfalls das Fianchetto vor. Der Läufer auf g7 wird d4 wie ein Laserstrahl bewachen und später einen schwarzen Bauernsturm am Damenflügel (...b5-b4) decken.",
+      goals: ["Schwarz: Diagonale a1-h8 besetzen.", "Weiß: Entwicklung abschließen und den f-Bauern zum Angriff befreien."]
+    },
+    6: {
+      title: "4. Lg2 (Der Scharfschütze auf g2)",
+      explanation: "Der Läufer steht ideal! Solange der weiße Bauer auf e4 und d3 steht, ist der Läufer sicher und unterstützt sowohl d5-Kontrolle als auch den kommenden f4-Vorstoß.",
+      goals: ["Weiß: 5. d3 spielen, um Lc1 zu öffnen und e4 zu stützen."]
+    },
+    7: {
+      title: "4... Lg7 (Harmonisches Gegenspiel)",
+      explanation: "Beide Fianchetto-Läufer stehen sich nun auf der langen Diagonale gegenüber. Das Spiel dreht sich um zwei klare Flügelpläne: Weiß greift rechts an (f4-f5), Schwarz links (Tb8 + b5).",
+      goals: ["Schwarz: ...d6, ...e6 und ...Sge7 für perfekte Harmonie."]
+    },
+    8: {
+      title: "5. d3 (Das solide Fundament)",
+      explanation: "Strategischer Vorteil: Ein extrem wichtiger Zug! d3 deckt e4 dauerhaft ab (damit der Sc3 beweglich wird) und öffnet die Diagonale c1-h6 für den schwarzfeldrigen Läufer, der später den Lg7 abtauschen soll.",
+      goals: ["Weiß: Lc1 befreien und e4 absichern.", "Schwarz: ...d6 spielen, um e5 zu kontrollieren."]
+    },
+    9: {
+      title: "5... d6 (Zentrumskontrolle)",
+      explanation: "Schwarz verhindert jedes e4-e5 von Weiß und öffnet seinem eigenen Lc8 die Diagonale nach d7 oder g4.",
+      goals: ["Schwarz: Flexibel bleiben zwischen ...e6 + ...Sge7 oder ...Sf6."]
+    },
+    10: {
+      title: "6. f4 (Der typische Geschlossen-Hebel)",
+      explanation: "Strategischer Vorteil: Das Herzstück des Geschlossenen Sizilianisch! Weiß greift nach Raum am Königsflügel, bereitet Sf3 vor und droht im Mittelspiel mit f4-f5 die schwarze Königsstellung aufzubrechen.",
+      goals: ["Weiß: Sf3, O-O und später f5 oder g4-g5.", "Schwarz: Mit ...e6 und ...Sge7 das Feld d4/f5 kontrollieren (damit der Lg7 nicht blockiert wird)."],
+      motifs: ["Königsangriff über die f-Linie", "Tausch des Verteidigers Lg7 durch Le3-Lh6"],
+      sidelineNotes: {
+        "e6": "Die modernste und flexibelste Antwort: Hält die Diagonale für Lg7 offen.",
+        "Nf6": "Klassische Entwicklung (Spassky-Geller), erlaubt aber manchmal e5-Drohungen."
+      }
+    },
+    11: {
+      title: "6... e6 (Das e6-Sge7-System)",
+      explanation: "Strategischer Vorteil: Indem Schwarz ...e6 statt ...Sf6 spielt, bleibt die Diagonale des Lg7 komplett frei! Zudem bereitet Schwarz ...Sge7 vor, um bei Bedarf ...d5 durchzusetzen oder ...Sd4 zu stützen.",
+      goals: ["Schwarz: ...Sge7, ...O-O und Gegenspiel mit ...Tb8 + ...b5."]
+    },
+    12: {
+      title: "7. Sf3 (Entwicklung & Königssicherheit)",
+      explanation: "Weiß entwickelt den Königsspringer harmonisch hinter dem f4-Bauern und macht den Weg für die kurze Rochade frei.",
+      goals: ["Weiß: O-O und Aufbau für den Mittelspielangriff."]
+    },
+    13: {
+      title: "7... Sge7 (Flexible Springer-Aufstellung)",
+      explanation: "Der Springer auf e7 deckt Sc6, kontrolliert f5 und d5 und stört den eigenen Läufer auf g7 nicht. Ein Musterbeispiel positioneller Harmonie im Geschlossenen Sizilianisch.",
+      goals: ["Schwarz: Kurze Rochade und Vorbereitung von ...Sd4 oder ...b5."]
+    },
+    14: {
+      title: "8. O-O (Sicherheit vor dem Sturm)",
+      explanation: "Der weiße König geht in Sicherheit, während der Turm auf f1 sofort den wichtigen f4-Bauern unterstützt!",
+      goals: ["Weiß: Mit Le3, Dd2 und Lh6 den schwarzen Fianchetto-Läufer abtauschen."]
+    },
+    15: {
+      title: "8... O-O (Beiderseitige Sicherheit)",
+      explanation: "Beide Könige sind rochiert. Jetzt beginnt der große strategische Wettlauf der Flügel!",
+      goals: ["Schwarz: ...Sd4, ...Tb8 und ...b5-b4."]
+    },
+    16: {
+      title: "9. Le3 (Vorbereitung von Dd2 & Lh6)",
+      explanation: "Strategischer Vorteil: Weiß entwickelt seinen letzten Leichtfiguren-Trumpf. Le3 kontrolliert d4 und bereitet Dd2 + Lh6 vor, um den wichtigsten Verteidiger des schwarzen Königs (Lg7) auszuschalten.",
+      goals: ["Weiß: Dd2, Lh6 und f4-f5.", "Schwarz: Mit 9... Sd4 sofort das Zentrum besetzen."]
+    },
+    17: {
+      title: "9... Sd4! (Der zentrale Außenposten)",
+      explanation: "Strategischer Vorteil: Schwarz nutzt das geschwächte Feld d4 aus! Der Springer steht dort dominant, übt Druck auf f3/c2 aus und zwingt Weiß zu einer wichtigen Entscheidung.",
+      goals: ["Schwarz: Aktivität im Zentrum und Damenflügel-Vorstoß ...b5.", "Weiß: Mit Tb1 oder Dd2/Se2 den Eindringling befragen."]
+    }
+  });
+
+  // 1c. CLOSED SICILIAN - CHAMELEON SYSTEM (3. Nge2)
+  addPath(["e4", "c5", "Nc3", "Nc6", "Nge2", "g6", "d4", "cxd4", "Nxd4", "Bg7", "Be3", "Nf6", "Bc4", "O-O", "Bb3"], {
+    4: {
+      title: "3. Sge2 (Das Chameleon-System)",
+      explanation: "Strategischer Vorteil: Ein genialer Trick! Weiß tut so, als würde er Geschlossenes Sizilianisch spielen (um Anti-Open-Sicilian-Züge zu provozieren), hält sich aber jederzeit den sofortigen Stoß d2-d4 offen – ohne dass der Springer auf c3 im Weg steht.",
+      goals: ["Weiß: Nach 3... g6 sofort mit 4. d4 zuschlagen und ein vorteilhaftes Offenes Sizilianisch erhalten."]
+    },
+    6: {
+      title: "4. d4! (Die Chameleon-Überraschung)",
+      explanation: "Weiß öffnet das Zentrum im perfekten Augenblick! Weil der Springer von e2 auf d4 zurückschlägt, hat Weiß bereits Sc3 entwickelt und gewinnt wertvolle Tempi.",
+      goals: ["Weiß: Le3, Lc4, f3 und Lc4-b3 aufbauen."]
+    },
+    12: {
+      title: "7. Lc4 (Druck auf f7 & d5)",
+      explanation: "Weiß entwickelt den Läufer aggressiv auf die Diagonale a2-g8, verhindert ein leichtes ...d5 von Schwarz und bereitet die kurze Rochade vor.",
+      goals: ["Weiß: O-O, Lb3 und f3 für ein felsenfestes Zentrum."]
+    }
+  });
+
+  // 1d. GRAND PRIX ATTACK (3. f4)
+  addPath(["e4", "c5", "Nc3", "Nc6", "f4", "g6", "Nf3", "Bg7", "Bb5", "Nd4", "O-O", "Nxb5", "Nxb5", "d5"], {
+    4: {
+      title: "3. f4 (Grand-Prix-Angriff)",
+      explanation: "Strategischer Vorteil: Maximaler Angriffswille! Weiß verzichtet auf ein langsames g3 und bereitet sofort Sf3, Lb5/Lc4, O-O, De1-h4 und f4-f5 vor. Ideal für Angriffsspieler.",
+      goals: ["Weiß: Schnelle Mobilisierung aller Figuren zum Königsflügel.", "Schwarz: Im Zentrum mit ...d5 kontern, sobald Weiß am Flügel angreift."],
+      motifs: ["Dame über e1 nach h4 schwenken", "Fesselung auf c6 mit Lb5"]
+    },
+    8: {
+      title: "5. Lb5 (Fesselung gegen ...d5)",
+      explanation: "Strategischer Vorteil: Indem Weiß den Springer auf c6 fesselt, erschwert er Schwarz den befreienden Zentrumsstoß ...d5 und droht mit Doppelbauern nach Lxc6.",
+      goals: ["Weiß: O-O, d3 und De1-h4.", "Schwarz: Mit 5... Sd4 den Läufer befragen."]
+    }
+  });
+
+  // 1e. ALAPIN VARIATION (2. c3)
+  addPath(["e4", "c5", "c3", "Nf6", "e5", "Nd5", "d4", "cxd4", "Nf3", "Nc6", "cxd4", "d6", "Bc4"], {
+    2: {
+      title: "2. c3 (Alapin-Variante)",
+      explanation: "Strategischer Vorteil: Weiß übernimmt sofort die Kontrolle über d4. Jeder Sizilianisch-Spieler, der nur Najdorf oder Drache auswendig gelernt hat, wird hier sofort aus seinem Konzept gebracht.",
+      goals: ["Weiß: Mit 3. d4 das ideale Bauernzentrum errichten.", "Schwarz: 2... Sf6 oder 2... d5 als sofortigen Gegenangriff spielen."],
+      sidelineNotes: {
+        "Nf6": "Greift e4 an und lockt den Bauern nach e5 vor.",
+        "d5": "Sofortiger Zentrumsschlag – öffnet das Spiel."
+      }
+    },
+    4: {
+      title: "3. e5 (Raumgewinn mit Tempo)",
+      explanation: "Weiß vertreibt den Springer nach d5 und gewinnt Raum am Königsflügel, bevor 4. d4 folgt.",
+      goals: ["Weiß: d4, Sf3 und Lc4 aufbauen."]
+    },
+    10: {
+      title: "6. cxd4 (Klassischer Isolani / Zentrum)",
+      explanation: "Weiß erhält ein bewegliches Zentrum. Oft entsteht nach ...d6 und ...dxe5 ein aktiver isolierter Damenbauer (IQP) mit starken Angriffschancen auf f7.",
+      goals: ["Weiß: Lc4, O-O, De2 und Td1.", "Schwarz: Figuren abtauschen und das Feld d5 blockieren."]
+    }
+  });
+
+  // 1f. SMITH-MORRA GAMBIT (2. d4 cxd4 3. c3)
+  addPath(["e4", "c5", "d4", "cxd4", "c3", "dxc3", "Nxc3", "Nc6", "Nf3", "d6", "Bc4", "e6", "O-O", "Nf6", "Qe2"], {
+    4: {
+      title: "3. c3! (Smith-Morra-Gambit)",
+      explanation: "Strategischer Vorteil: Weiß opfert einen vollen Bauern für rasante Entwicklung, die offene c- und d-Linie und gewaltigen Druck gegen f7 und d6.",
+      goals: ["Weiß: Sxc3, Sf3, Lc4, O-O, De2, Td1 – alle Figuren zielen ins Herz der schwarzen Stellung.", "Schwarz: Solider Aufbau mit ...d6, ...e6, ...a6 und ...Le7."]
+    }
+  });
+
+  // 1g. SICILIAN DRAGON (5... g6)
+  addPath(["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "g6", "Be3", "Bg7", "f3", "O-O", "Qd2", "Nc6", "Bc4", "Bd7", "O-O-O", "Rc8", "Bb3"], {
+    9: {
+      title: "5... g6 (Sizilianischer Drache)",
+      explanation: "Strategischer Vorteil: Schwarz fianchettiert seinen Königsläufer nach g7, wo er wie ein Drache Feuer über die lange Diagonale h8-a1 direkt auf den weißen Damenflügel speit!",
+      goals: ["Schwarz: ...Lg7, ...O-O, ...Sc6, ...Tc8 und Qualitätsopfer ...Txc3.", "Weiß: Jugoslawischer Angriff mit Le3, f3, Dd2, O-O-O und h4-h5."]
+    },
+    12: {
+      title: "7. f3 (Jugoslawischer Angriff)",
+      explanation: "Deckt e4 felsenfest ab, verhindert ...Sg4 und bereitet g4-h4 vor.",
+      goals: ["Weiß: Dd2, Lc4 und O-O-O."]
+    },
+    18: {
+      title: "10. O-O-O (Wettlauf auf Leben und Tod)",
+      explanation: "Entgegengesetzte Rochaden! Jetzt zählt jedes einzelne Tempo: Weiß stürmt mit h4-h5-hxg6 und Lh6, Schwarz greift über die c-Linie und mit ...Se5-c4 an.",
+      goals: ["Weiß: h4-h5 und Lh6.", "Schwarz: ...Tc8, ...Se5-c4 und ...Da5."]
+    }
+  });
+
+  // 1h. ACCELERATED DRAGON (2... Nc6 4... g6)
+  addPath(["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "g6", "c4", "Bg7", "Be3", "Nf6", "Nc3", "O-O", "Be2"], {
+    7: {
+      title: "4... g6 (Beschleunigter Drache)",
+      explanation: "Strategischer Vorteil: Schwarz verzichtet auf ...d6! Dadurch vermeidet er den gefährlichen Jugoslawischen Angriff und droht, das Zentrum in einem einzigen Zug mit ...d5 auszugleichen.",
+      goals: ["Schwarz: Schnelles ...Lg7, ...Sf6, ...O-O und ...d5.", "Weiß: Mit 5. c4 (Maroczy-Aufbau) das Feld d5 eisern kontrollieren."]
+    },
+    8: {
+      title: "5. c4! (Der Maroczy-Bind)",
+      explanation: "Strategischer Vorteil: Weiß errichtet eine Zange auf c4 und e4, die das Feld d5 vollständig lähmt und Schwarz langfristig unter Raumnot setzt.",
+      goals: ["Weiß: Le3, Sc3, Le2, O-O und positionelles Einschnüren.", "Schwarz: Hebel mit ...b5 oder ...f5 vorbereiten."]
+    }
+  });
+
+  // 1i. SVESHNIKOV VARIATION (5... e5)
+  addPath(["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "e5", "Ndb5", "d6", "Bg5", "a6", "Na3", "b5", "Nd5"], {
+    9: {
+      title: "5... e5! (Sveshnikov-Variante)",
+      explanation: "Strategischer Vorteil: Eine moderne Revolution! Schwarz nimmt freiwillig einen rückständigen Bauern auf d6 und ein schwaches Feld d5 in Kauf, erhält dafür aber sofort aktives Figurenspiel, Raumgewinn und den starken f5-Hebel.",
+      goals: ["Schwarz: Den Springer auf b5 vertreiben (...a6, ...b5), das Läuferpaar sichern und ...f5 spielen.", "Weiß: Das schwache Feld d5 mit Figuren besetzen und den d6-Bauern belagern."]
+    },
+    15: {
+      title: "8... b5! (Raumgewinn am Damenflügel)",
+      explanation: "Schwarz klemmt den weißen Springer auf a3 ein, droht ...b4 (Gabel auf c3 und a3!) und zwingt Weiß zum Abtausch auf f6.",
+      goals: ["Weiß: 9. Sd5 (besetzt den Vorposten).", "Schwarz: ...Le7, ...O-O und ...Lg5/f5."]
+    }
+  });
+
+  // 1j. TAIMANOV & KAN & SCHEVENINGEN & ROSSOLIMO
+  addPath(["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "Nc6", "Nc3", "Qc7", "Be3", "a6", "Qd2", "Nf6"], {
+    3: {
+      title: "2... e6 (Flexible Paulsen-/Taimanov-Struktur)",
+      explanation: "Schwarz hält den d-Bauern zunächst auf d7, um nach d4 das Zentrum flexibel mit ...Nc6, ...a6 und ...Qc7 zu kontrollieren.",
+      sidelineNotes: {
+        "d4": "Öffnet das Zentrum für Taimanov (4... Nc6) oder Kan (4... a6)."
+      }
+    },
+    7: {
+      title: "4... Sc6 (Taimanov-Variante)",
+      explanation: "Strategischer Vorteil: Schwarz entwickelt den Springer harmonisch und kombiniert ihn mit ...Dc7 und ...Lb4, um enormen Druck auf e4 und c3 auszuüben.",
+      sidelineNotes: {
+        "Nc3": "Hauptzug – führt zu tiefem strategischen Kampf.",
+        "Nb5": "Versucht d6 auszunutzen, was Schwarz mit ...d6 und ...Sf6 pariert."
+      }
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "a6", "Bd3", "Bc5", "Nb3", "Ba7", "O-O", "Nc6"], {
+    7: {
+      title: "4... a6 (Kan-Variante)",
+      explanation: "Strategischer Vorteil: Maximale Elastizität! Schwarz verhindert Sb5 und entscheidet erst später, ob er mit ...Dc7, ...Lc5 oder einer Igel-Struktur (...b6, ...Lb7, ...d6) spielt."
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "e6", "g4", "h6", "h4", "Nc6"], {
+    9: {
+      title: "5... e6 (Scheveninger Variante)",
+      explanation: "Strategischer Vorteil: Das berühmte 'kleine Zentrum' (d6 + e6) kontrolliert alle zentralen Felder d5 und e5. Kasparovs Lieblingswaffe gegen ruhige Aufbauten.",
+      sidelineNotes: {
+        "g4": "Der aggressive Keres-Angriff – Weiß stürmt sofort am Königsflügel.",
+        "Be2": "Klassischer Aufbau – solide und positionell."
+      }
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "Nc6", "Bb5", "g6", "Bxc6", "dxc6", "d3", "Bg7", "h3", "Nf6"], {
+    4: {
+      title: "3. Lb5 (Rossolimo-Variante)",
+      explanation: "Strategischer Vorteil: Weiß weicht der offenen Sveshnikov-/Drachen-Theorie elegant aus, droht Doppelbauern auf c6 und spielt auf langfristige strukturelle Vorteile.",
+      sidelineNotes: {
+        "g6": "Hauptantwort: Fianchettiert den Läufer nach g7.",
+        "e6": "Solide Absicherung von c6."
+      }
+    }
+  });
+
+  // 2. Ruy Lopez (Spanish) Breyer & Berlin
   addPath(["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7", "Re1", "b5", "Bb3", "d6", "c3", "O-O", "h3", "Nb8"], {
     4: { title: "3. Lb5 (Spanische Partie)", explanation: "Die Königsöffnung schlechthin. Indirekter Druck auf e5 durch Fesselung des c6-Springers." },
     5: { title: "3... a6 (Morphy-Verteidigung)", explanation: "Befragt den Läufer sofort und schafft Luft am Damenflügel." },
@@ -950,7 +1683,33 @@ function buildMasterTree() {
     17: { title: "9... Sb8! (Das Breyer-System)", explanation: "Ein geniales manöverartiges Konzept: Der Springer zieht nach d7, um den c5-Vorstoß vorzubereiten und Platz zu schaffen." }
   });
 
-  // 3. Queen's Gambit Declined - Tartakower
+  addPath(["e4", "e5", "Nf3", "Nc6", "Bb5", "Nf6", "O-O", "Nxe4", "d4", "Nd6", "Bxc6", "dxc6", "dxe5", "Nf5", "Qxd8+", "Kxd8"], {
+    5: { title: "3... Sf6 (Berliner Verteidigung)", explanation: "Die 'Berliner Mauer': Schwarz greift e4 an und strebt ein extrem zähes Endspiel mit Läuferpaar an." }
+  });
+
+  // 2b. Italian & Scotch
+  addPath(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d3", "d6", "O-O", "a6"], {
+    6: { title: "4. c3 (Giuoco Piano Aufbau)", explanation: "Weiß bereitet d3/d4 vor und schafft ein Rückzugsfeld auf c2 für den Läufer." }
+  });
+
+  addPath(["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "c3", "Nge7"], {
+    4: { title: "3. d4 (Schottische Partie)", explanation: "Strategischer Vorteil: Weiß sprengt das Zentrum im 3. Zug und erhält sofort freien Raum und offene Linien." }
+  });
+
+  // 2c. French Defense & Scandinavian
+  addPath(["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Qb6", "a3", "c4"], {
+    4: { title: "3. e5 (Französisch: Vorstoßvariante)", explanation: "Weiß fixiert das Zentrum und gewinnt Raum am Königsflügel. Schwarz greift sofort die Basis d4 mit ...c5 und ...Db6 an." }
+  });
+
+  addPath(["e4", "e6", "d4", "d5", "Nc3", "Bb4", "e5", "c5", "a3", "Bxc3+", "bxc3", "Ne7", "Qg4"], {
+    5: { title: "3... Lb4 (Französisch: Winawer-Variante)", explanation: "Eines der schärfsten Systeme im Schach: Schwarz tauscht auf c3 und greift die geschwächte Damenflügel-Struktur an, während Weiß mit Dg4 den Königsflügel stürmt." }
+  });
+
+  addPath(["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "c6", "Bc4", "Bf5"], {
+    1: { title: "1... d5 (Skandinavische Verteidigung)", explanation: "Schwarz fordert e4 im ersten Zug heraus und baut nach 3... Da5 eine extrem solide Caro-Kann-ähnliche Bauernkette auf." }
+  });
+
+  // 3. Queen's Gambit Declined - Tartakower & Slav
   addPath(["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7", "e3", "O-O", "Nf3", "h6", "Bh4", "b6"], {
     0: { title: "1. d4 (Damenbauer)", explanation: "Solider, positioneller Eröffnungszug von Weiß." },
     1: { title: "1... d5 (Symmetrische Antwort)", explanation: "Besetzt das Zentrum gleichwertig." },
@@ -968,7 +1727,11 @@ function buildMasterTree() {
     13: { title: "7... b6! (Tartakower-System)", explanation: "Der Schlüsselzug der Tartakower-Variante! Der weißfeldrige Läufer wird nach b7 fianchettiert, um das Zentrum von der langen Diagonale aus zu kontrollieren." }
   });
 
-  // 4. King's Indian Defense - Mar del Plata
+  addPath(["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bf5", "e3", "e6"], {
+    7: { title: "4... dxc4 (Hauptvariante Slawisch)", explanation: "Schwarz nimmt auf c4 und entwickelt den Läufer aktiv nach f5, nachdem Weiß mit a4 den Vorstoß ...b5 verhindert hat." }
+  });
+
+  // 4. King's Indian, Nimzo-Indian, Grünfeld, London & English
   addPath(["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "Nf3", "O-O", "Be2", "e5", "O-O", "Nc6"], {
     2: { title: "2. c4 (Raumgewinn)", explanation: "Erobert das Zentrum und bereitet Sc3 vor." },
     3: { title: "2... g6 (Fianchetto-Ansatz)", explanation: "Bereitet den Königsläufer auf g7 vor (Königsindisch)." },
@@ -982,6 +1745,22 @@ function buildMasterTree() {
     11: { title: "6... e5! (Der Königsindische Befreiungsschlag)", explanation: "Schwarz fordert das weiße Zentrum heraus und opfert temporär Raum für enormen Gegendruck." },
     12: { title: "7. O-O (Weißer Sicherheitsabschluss)", explanation: "Weiß rochiert ebenfalls kurz und bereitet d5 vor." },
     13: { title: "7... Sc6 (Mar del Plata Aufbau)", explanation: "Greift das d4-Feld frontal an und bereitet das klassische Figurenopfer-Angriffsmuster am Königsflügel vor." }
+  });
+
+  addPath(["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O", "Bd3", "d5", "Nf3", "c5"], {
+    5: { title: "3... Lb4 (Nimzo-Indische Verteidigung)", explanation: "Schwarz fesselt Sc3, kontrolliert e4 und bereitet ein dynamisches Mittelspiel gegen die weißen Zentrumsbauern vor." }
+  });
+
+  addPath(["d4", "Nf6", "c4", "g6", "Nc3", "d5", "cxd5", "Nxd5", "e4", "Nxc3", "bxc3", "Bg7", "Bc4", "c5"], {
+    5: { title: "3... d5! (Grünfeld-Indische Verteidigung)", explanation: "Hypermoderne Meisterklasse: Schwarz lädt Weiß ein, ein riesiges Zentrum zu bauen, und zerschießt es anschließend mit Lg7, c5 und Sc6." }
+  });
+
+  addPath(["d4", "d5", "Nf3", "Nf6", "Bf4", "c5", "e3", "Nc6", "c3", "e6", "Nbd2", "Bd6"], {
+    4: { title: "3. Lf4 (Londoner System)", explanation: "Weiß baut die charakteristische Pyramide c3-d4-e3 auf, kontrolliert e5 und bereitet einen gefährlichen Königsangriff vor." }
+  });
+
+  addPath(["c4", "e5", "Nc3", "Nf6", "Nf3", "Nc6", "g3", "d5", "cxd5", "Nxd5", "Bg2", "Nb6"], {
+    0: { title: "1. c4 (Englische Eröffnung)", explanation: "Kontrolliert d5 von der Flanke und führt zu einem umgekehrten Sizilianisch mit Mehrtempo für Weiß." }
   });
 
   // 5. Caro-Kann Classical
@@ -1436,45 +2215,84 @@ const SmartInfoPanel = ({
         {activeTab === 'sidelines' && (
           <div className="space-y-4">
             <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-extrabold mb-1">
-              Vergleich aller Züge aus dieser Stellung
+              Sidelines & Strategische Vorteile aller Fortsetzungen
             </h4>
 
-            {data?.sidelineNotes && Object.keys(data.sidelineNotes).length > 0 ? (
-              <div className="space-y-3">
-                {Object.entries(data.sidelineNotes).map(([moveSan, note], idx) => (
-                  <div 
-                    key={moveSan}
-                    onClick={() => !activeMasterGame && onSelectMove(moveSan)}
-                    className={`p-3.5 rounded-xl border transition-all space-y-1.5 ${
-                      activeMasterGame 
-                        ? 'bg-slate-800/30 border-slate-800 opacity-60 cursor-not-allowed'
-                        : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/60 cursor-pointer group'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: THEORY_ARROW_COLORS[idx % THEORY_ARROW_COLORS.length] }}></span>
-                        <span className="font-mono font-bold text-amber-300 text-sm group-hover:text-amber-200">
-                          {moveSan}
-                        </span>
-                      </div>
-                      {!activeMasterGame && (
-                        <span className="text-[10px] text-emerald-400 font-sans group-hover:underline flex items-center">
-                          Ausführen <ArrowRight className="w-3 h-3 ml-0.5" />
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      {note}
-                    </p>
+            {(() => {
+              // Merge explicit sidelineNotes with all actual book children in the tree
+              const mergedMap = new Map();
+              if (data?.sidelineNotes) {
+                Object.entries(data.sidelineNotes).forEach(([moveSan, note]) => {
+                  mergedMap.set(moveSan, {
+                    moveSan,
+                    note,
+                    title: currentNode?.children?.[moveSan]?.encyclopediaData?.name || null
+                  });
+                });
+              }
+              Object.entries(currentNode?.children || {}).forEach(([moveSan, childNode]) => {
+                if (!mergedMap.has(moveSan)) {
+                  const childData = childNode?.encyclopediaData;
+                  mergedMap.set(moveSan, {
+                    moveSan,
+                    title: childData?.name || `Variante ${moveSan}`,
+                    note: childData?.explanation
+                      ? childData.explanation.split('\n')[0]
+                      : "Anerkannte Theorie-Fortsetzung aus dieser Stellung."
+                  });
+                } else if (!mergedMap.get(moveSan).title && childNode?.encyclopediaData?.name) {
+                  mergedMap.get(moveSan).title = childNode.encyclopediaData.name;
+                }
+              });
+
+              const entries = Array.from(mergedMap.values());
+
+              if (entries.length === 0) {
+                return (
+                  <div className="text-xs text-slate-400 italic bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <p>Ende dieser tiefen Buch-Linie erreicht. Du kannst jetzt frei weiterziehen oder den <strong>KI Coach</strong> nach Mittelspielplänen fragen!</p>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-xs text-slate-400 italic bg-slate-800/30 p-4 rounded-xl border border-slate-800">
-                Keine separaten Sideline-Notizen für diese Stellung hinterlegt. Nutze die Buch-Züge im Header!
-              </div>
-            )}
+                );
+              }
+
+              return (
+                <div className="space-y-3">
+                  {entries.map(({ moveSan, note, title }, idx) => (
+                    <div 
+                      key={moveSan}
+                      onClick={() => !activeMasterGame && onSelectMove(moveSan)}
+                      className={`p-3.5 rounded-xl border transition-all space-y-1.5 ${
+                        activeMasterGame 
+                          ? 'bg-slate-800/30 border-slate-800 opacity-60 cursor-not-allowed'
+                          : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/60 cursor-pointer group'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: THEORY_ARROW_COLORS[idx % THEORY_ARROW_COLORS.length] }}></span>
+                          <span className="font-mono font-bold text-amber-300 text-sm group-hover:text-amber-200">
+                            {moveSan}
+                          </span>
+                          {title && (
+                            <span className="text-[11px] font-semibold text-slate-300 truncate">
+                              • {title}
+                            </span>
+                          )}
+                        </div>
+                        {!activeMasterGame && (
+                          <span className="text-[10px] text-emerald-400 font-sans group-hover:underline flex items-center flex-shrink-0">
+                            Spielen <ArrowRight className="w-3 h-3 ml-0.5" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        {note}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -1730,6 +2548,11 @@ export default function App() {
   // PGN Modal state
   const [showPgnModal, setShowPgnModal] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+
+  // Opening Atlas Modal state
+  const [showAtlasModal, setShowAtlasModal] = useState(false);
+  const [atlasCategory, setAtlasCategory] = useState('Alle');
+  const [atlasSearch, setAtlasSearch] = useState('');
 
   // Sync chess instance with current position FEN
   useEffect(() => {
@@ -2036,6 +2859,65 @@ export default function App() {
     setTimeout(() => setCopySuccess(false), 2000);
   };
 
+  // Load any opening line from the Masterclass Opening Atlas
+  const loadOpeningFromAtlas = (openingEntry) => {
+    const tempChess = new Chess(INITIAL_FEN);
+    let nodeCursor = MASTER_TREE;
+    const newHistory = [MASTER_TREE];
+
+    for (const moveSan of openingEntry.moves) {
+      const moveObj = tempChess.move(moveSan);
+      if (!moveObj) break;
+      const nextFen = tempChess.fen();
+
+      if (nodeCursor.children && nodeCursor.children[moveObj.san]) {
+        nodeCursor = nodeCursor.children[moveObj.san];
+      } else {
+        const fallbackNode = {
+          fen: nextFen,
+          moveFromParent: moveObj.san,
+          children: {},
+          encyclopediaData: openingsDatabase[nextFen] || {
+            name: openingEntry.name,
+            explanation: openingEntry.summary,
+            strategicGoals: ["Zentrum kontrollieren", "Harmonische Figurenentwicklung"],
+            tacticalMotifs: [openingEntry.badge],
+            pawnStructure: "Charakteristische Struktur dieser Eröffnung.",
+            engineEvaluation: 0.2
+          }
+        };
+        nodeCursor = fallbackNode;
+      }
+      newHistory.push(nodeCursor);
+    }
+
+    chess.load(nodeCursor.fen);
+    setCurrentNode(nodeCursor);
+    setFen(nodeCursor.fen);
+    setHistory(newHistory);
+    setMoveFrom(null);
+    setOptionSquares({});
+    setActiveMasterGame(null);
+    setMasterGameIndex(0);
+    setMasterMoveNotice(null);
+    setShowAtlasModal(false);
+    playSound('move', soundEnabled);
+  };
+
+  const filteredCatalog = useMemo(() => {
+    return OPENING_CATALOG.filter((item) => {
+      const matchesCat = atlasCategory === 'Alle' || item.category === atlasCategory;
+      const q = atlasSearch.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        item.eco.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.badge.toLowerCase().includes(q);
+      return matchesCat && matchesSearch;
+    });
+  }, [atlasCategory, atlasSearch]);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-amber-500 selection:text-slate-950">
       
@@ -2055,6 +2937,14 @@ export default function App() {
 
         {/* Action Controls */}
         <div className="flex items-center space-x-2 sm:space-x-3">
+          <button
+            onClick={() => setShowAtlasModal(true)}
+            className="flex items-center space-x-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-extrabold transition-all shadow-md shadow-amber-950/40"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Eröffnungs-Atlas</span>
+          </button>
+
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all border border-slate-700"
@@ -2248,6 +3138,105 @@ export default function App() {
                 Schließen
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Opening Masterclass Atlas Modal */}
+      {showAtlasModal && (
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 z-50">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            
+            {/* Modal Header */}
+            <div className="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between gap-3">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
+                  <Award className="w-4 h-4 text-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-amber-400">
+                    Eröffnungs-Atlas (Masterclass Bibliothek)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Wähle eine Eröffnung oder Sideline – jeder Zug wird mit Strategie & Vorteilen erklärt
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowAtlasModal(false)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Category Filter & Search */}
+            <div className="p-4 bg-slate-950/70 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
+                {['Alle', 'Sizilianisch', '1. e4 Klassisch', '1. d4 & Flanke'].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setAtlasCategory(cat)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                      atlasCategory === cat
+                        ? 'bg-amber-500 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={atlasSearch}
+                  onChange={(e) => setAtlasSearch(e.target.value)}
+                  placeholder="z.B. Geschlossen, Drache, Nimzo..."
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Catalog Grid */}
+            <div className="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {filteredCatalog.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => loadOpeningFromAtlas(item)}
+                  className="bg-slate-800/60 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/60 rounded-xl p-4 cursor-pointer transition-all flex flex-col justify-between group space-y-3"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-950 text-amber-400 border border-slate-700">
+                        {item.eco} • {item.category}
+                      </span>
+                      <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-extrabold text-slate-100 group-hover:text-amber-300 transition-colors">
+                      {item.name}
+                    </h4>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {item.summary}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
+                    <span className="font-mono text-slate-400 truncate max-w-[65%]">
+                      {item.moves.slice(0, 8).join(" ")}...
+                    </span>
+                    <span className="text-amber-400 font-bold flex items-center group-hover:translate-x-0.5 transition-transform">
+                      Auf Brett laden <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
           </div>
         </div>
       )}
