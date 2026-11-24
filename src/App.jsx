@@ -29,7 +29,8 @@ import {
   Repeat,
   Layers,
   Search,
-  Award
+  Award,
+  Key
 } from 'lucide-react';
 
 // ==========================================
@@ -1803,18 +1804,35 @@ const fetchWithBackoff = async (url, options, retries = 3, delay = 1000) => {
     try {
       const response = await fetch(url, options);
       if (!response.ok) {
-        throw new Error(`API-Status: ${response.status}`);
+        let apiMessage = `API-Status: ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.message) {
+            apiMessage = errJson.error.message;
+          }
+        } catch (_) {
+          // Ignore JSON parse error on error body
+        }
+        const error = new Error(apiMessage);
+        error.status = response.status;
+        throw error;
       }
       return await response.json();
     } catch (err) {
-      if (i === retries - 1) throw err;
+      if (err.status === 400 || err.status === 403 || i === retries - 1) {
+        throw err;
+      }
       await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, i)));
     }
   }
 };
 
 const analyzePositionWithGemini = async (fen, moveSequence, userQuestion = "") => {
-  const apiKey = "";
+  const savedKey =
+    typeof window !== "undefined"
+      ? localStorage.getItem("gemini_coach_api_key") || ""
+      : "";
+  const apiKey = savedKey.trim();
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
   const systemPrompt =
@@ -1885,7 +1903,12 @@ const analyzePositionWithGemini = async (fen, moveSequence, userQuestion = "") =
     throw new Error("Keine gültige Antwort von der Gemini KI erhalten.");
   }
 
-  return JSON.parse(rawText);
+  const cleanedJson = rawText
+    .replace(/^```json\s*/i, "")
+    .replace(/```\s*$/, "")
+    .trim();
+
+  return JSON.parse(cleanedJson);
 };
 
 // ==========================================
@@ -1909,6 +1932,11 @@ const SmartInfoPanel = ({
   const [aiError, setAiError] = useState(null);
   const [aiAnalysis, setAiAnalysis] = useState(null);
   const [customQuestion, setCustomQuestion] = useState("");
+  const [customApiKey, setCustomApiKey] = useState(() =>
+    typeof window !== "undefined" ? localStorage.getItem("gemini_coach_api_key") || "" : ""
+  );
+  const [showKeyInput, setShowKeyInput] = useState(false);
+  const [keySavedToast, setKeySavedToast] = useState(false);
   const aiCacheRef = useRef({});
 
   const data = currentNode?.encyclopediaData;
@@ -1946,11 +1974,43 @@ const SmartInfoPanel = ({
       aiCacheRef.current[cacheKey] = response;
       setAiAnalysis(response);
     } catch (err) {
-      setAiError("Die KI-Analyse konnte gerade nicht geladen werden. Bitte versuche es erneut.");
+      const msg = err?.message || "";
+      const isKeyError =
+        err?.status === 400 ||
+        err?.status === 403 ||
+        /api key|unregistered|permission|not valid|forbidden/i.test(msg);
+
+      if (isKeyError) {
+        setShowKeyInput(true);
+        setAiError(
+          "Kein gültiger Gemini API-Key aktiv. Wenn du die App lokal in VS Code oder auf Vercel/Handy nutzt, füge bitte oben einmalig deinen kostenlosen Google AI Studio Key ein."
+        );
+      } else {
+        setAiError(
+          `KI-Analyse fehlgeschlagen (${msg || "Verbindungsfehler"}). Bitte versuche es in einem Moment erneut.`
+        );
+      }
     } finally {
       setAiLoading(false);
     }
   }, [currentNode, history, customQuestion]);
+
+  const handleSaveApiKey = (e) => {
+    e.preventDefault();
+    if (typeof window !== "undefined") {
+      if (customApiKey.trim()) {
+        localStorage.setItem("gemini_coach_api_key", customApiKey.trim());
+      } else {
+        localStorage.removeItem("gemini_coach_api_key");
+      }
+    }
+    aiCacheRef.current = {};
+    setAiError(null);
+    setKeySavedToast(true);
+    setTimeout(() => setKeySavedToast(false), 2500);
+    setShowKeyInput(false);
+    triggerGeminiAnalysis(customQuestion);
+  };
 
   // Reset displayed AI result when FEN changes (or load cached default analysis if available)
   useEffect(() => {
@@ -2379,15 +2439,70 @@ const SmartInfoPanel = ({
         {activeTab === 'coach' && (
           <div className="space-y-4">
             <div className="bg-gradient-to-br from-purple-950/60 to-slate-900 border border-purple-500/30 p-3.5 rounded-xl space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-purple-300 flex items-center space-x-1.5">
                   <Bot className="w-4 h-4 text-purple-400" />
                   <span>Gemini Großmeister-Analyse</span>
                 </span>
-                <span className="text-[10px] font-mono text-purple-400/80 bg-purple-950 px-2 py-0.5 rounded border border-purple-700/40">
-                  Live API
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowKeyInput(!showKeyInput)}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border flex items-center space-x-1 transition-all ${
+                    customApiKey.trim()
+                      ? 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50'
+                      : 'bg-purple-950 text-purple-300 border-purple-700/50 hover:border-purple-400'
+                  }`}
+                  title="Gemini API-Key für PC & Handy verwalten"
+                >
+                  <Key className="w-3 h-3" />
+                  <span>{customApiKey.trim() ? 'API-Key aktiv' : 'API-Key'}</span>
+                </button>
               </div>
+
+              {/* Optional API Key Input Box (stored safely in browser localStorage) */}
+              {showKeyInput && (
+                <form
+                  onSubmit={handleSaveApiKey}
+                  className="bg-slate-950/90 border border-purple-500/40 rounded-lg p-2.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-purple-200">Gemini API-Key (lokal gespeichert)</span>
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-amber-400 hover:underline font-semibold"
+                    >
+                      Kostenlos holen ↗
+                    </a>
+                  </div>
+                  <div className="flex items-center space-x-1.5">
+                    <input
+                      type="password"
+                      value={customApiKey}
+                      onChange={(e) => setCustomApiKey(e.target.value)}
+                      placeholder="AIzaSy..."
+                      className="flex-1 bg-slate-900 border border-slate-700 focus:border-purple-400 rounded-md px-2.5 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none font-mono"
+                    />
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all"
+                    >
+                      Speichern
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-400 leading-snug">
+                    Wird nur in deinem Browser gespeichert (nicht auf GitHub hochgeladen). Im Vorschau-Fenster hier funktioniert die KI auch ohne eigenen Key.
+                  </p>
+                </form>
+              )}
+
+              {keySavedToast && (
+                <div className="text-[11px] text-emerald-300 bg-emerald-950/60 border border-emerald-600/40 rounded-lg px-2.5 py-1 flex items-center space-x-1.5">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>API-Key gespeichert! Analyse startet...</span>
+                </div>
+              )}
 
               {/* Quick Prompts */}
               <div className="flex flex-wrap gap-1.5">
