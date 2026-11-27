@@ -471,7 +471,8 @@ const openingsDatabase = {
   // 1. e4 c5
   "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2": {
     name: "Sizilianische Verteidigung (1. e4 c5)",
-    explanation: "Die schärfste, populärste und erfolgreichste Antwort auf 1. e4 auf Großmeister-Niveau. Schwarz verhindert ein symmetrisches Zentrum und greift d4 asymmetrisch von der Flanke an. Weiß hat nun die Wahl zwischen dem Offenen Sizilianisch (2. Nf3) und den gefährlichen Anti-Sizilianern (Geschlossenes Sizilianisch 2. Nc3, Alapin 2. c3, Grand Prix 2. f4).",
+    reputation: "Anerkannte Hauptwaffe",
+    explanation: "Die schärfste, populärste und erfolgreichste Antwort auf 1. e4 auf Großmeister-Niveau. Schwarz verhindert ein symmetrisches Zentrum und greift d4 asymmetrisch von der Flanke an. Neben den Hauptsystemen (2. Nf3, 2. Nc3, 2. c3) trifft man online ständig auf zweifelhafte Anti-Sizilianer wie 2. Bc4 (Bowdler), 2. b4 (Flügelgambit), 2. a3 (Mengarini) oder 2. c4.",
     strategicGoals: [
       "Weiß 2. Nf3: Bereitet den zentralen Durchbruch 3. d4 vor (Offenes Sizilianisch).",
       "Weiß 2. Nc3: Geschlossenes Sizilianisch – ruhiger Aufbau mit g3/Lg2 und langfristigem Königsflügel-Angriff.",
@@ -479,6 +480,10 @@ const openingsDatabase = {
       "Schwarz: Kontrolle über d4, halboffene c-Linie und Gegenspiel am Damenflügel."
     ],
     tacticalMotifs: ["Asymmetrisches Bauernübergewicht im Zentrum (d6+e6 vs e4)"],
+    drawbacks: [
+      "Weiß gibt mit 1... c5 den Königsflügel etwas frei – Schwarz entwickelt in den ersten Zügen keine Figuren.",
+      "Schwache Nebenzüge von Weiß (2. Bc4, 2. b4, 2. a3, 2. c4) kosten Tempo oder schwächen Felder wie d4."
+    ],
     pawnStructure: "Asymmetrische Bauernstruktur c5 vs e4.",
     famousGames: ["Kasparov vs. Karpov, 1985", "Spassky vs. Geller, 1968"],
     engineEvaluation: +0.25,
@@ -487,7 +492,77 @@ const openingsDatabase = {
       "Nc3": "Geschlossenes Sizilianisch – umgeht die scharfe d4-Theorie und zielt auf Königsangriff.",
       "c3": "Alapin-Variante – Weiß baut ein starkes Bauernzentrum mit c3 + d4 auf.",
       "d4": "Smith-Morra-Gambit – Weiß opfert einen Bauern für rasanten Entwicklungsvorsprung.",
-      "f4": "Grand-Prix-Angriff – direkter, aggressiver Sturm am Königsflügel."
+      "f4": "McDonnell-Angriff – frühes f4 erlaubt Schwarz den direkten Gegenschlag 2... d5!.",
+      "Bc4": "Bowdler-Angriff (Fragwürdig) – beißt nach 2... e6 auf Granit und verliert Tempi.",
+      "b4": "Flügelgambit (Fragwürdig) – Weiß opfert einen Bauern ohne echte Zentrumskompensation.",
+      "b3": "Snyder-Variante (Offbeat) – überlässt Schwarz kampflos das Zentrum.",
+      "a3": "Mengarini-Variante (Fragwürdig) – reiner Tempoverlust am Damenflügel.",
+      "c4": "Staunton-Cochrane (Fragwürdig) – schwächt das zentrale Schlüsselfeld d4 dauerhaft.",
+      "Ne2": "Keres-System (Offbeat) – blockiert vorübergehend den Läufer f1."
+    }
+  },
+
+  // --- DUBIOUS WHITE ANTI-SICILIAN NODES ---
+  "rnbqkbnr/pp1ppppp/8/2p5/1P2P3/8/P1PP1PPP/RNBQKBNR b KQkq b3 0 2": {
+    name: "Sizilianisch: Flügelgambit / Wing Gambit (2. b4)",
+    reputation: "Fragwürdig / Zweifelhaft",
+    explanation: "Weiß opfert sofort den b-Bauern, um den schwarzen c5-Bauern aus dem Zentrum abzulenken und anschließend mit a3 + d4 das Zentrum zu besetzen. Auf Großmeister-Niveau gilt das Gambit als objektiv widerlegt.",
+    strategicGoals: [
+      "Weiß: Nach 2... cxb4 mit 3. a3 und 4. d4 ein mächtiges Bauernzentrum aufbauen.",
+      "Schwarz: Das Gambit ruhig annehmen (2... cxb4) und sofort mit 3... d5! das weiße Zentrum sprengen."
+    ],
+    tacticalMotifs: ["Zentraler Gegenschlag 3... d5!", "Ablenkung des c5-Bauern"],
+    drawbacks: [
+      "Weiß gibt dauerhaft einen Flügelbauern ohne Entwicklungsvorsprung ab.",
+      "Nach 2... cxb4 3. a3 d5! 4. exd5 Qxd5 hat Schwarz zwei gesunde Zentrumsbauern (e7+d-Linie) gegen einen und entwickelt mühelos."
+    ],
+    pawnStructure: "Weiß verliert seinen Damenflügel-Bauern, Schwarz behält die Zentrumsmehrheit.",
+    famousGames: [],
+    engineEvaluation: -0.75,
+    sidelineNotes: {
+      "cxb4": "Beste Widerlegung: Schwarz nimmt den Bauern an und kontert auf 3. a3 sofort mit 3... d5!."
+    }
+  },
+
+  "rnbqkbnr/pp1ppppp/8/2p5/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2": {
+    name: "Sizilianisch: Bowdler-Angriff (2. Lc4)",
+    reputation: "Fragwürdig / Anfängerfalle",
+    explanation: "Einer der häufigsten Züge unter 1600 Elo, aber von Großmeistern komplett gemieden. Weiß entwickelt den Läufer nach c4 wie gegen 1... e5, übersieht aber, dass Schwarz mit ...e6 die Diagonale sofort zumauert.",
+    strategicGoals: [
+      "Weiß: Hofft auf f7-Druck oder einen unvorsichtigen Aufbau von Schwarz.",
+      "Schwarz: Mit 2... e6 die Diagonale a2-g8 blockieren und danach mit ...a6, ...b5 oder ...d5 den Läufer mit Tempogewinn jagen."
+    ],
+    tacticalMotifs: ["Tempo-Gewinne mit ...d5 und ...b5 gegen den exponierten Lc4"],
+    drawbacks: [
+      "Der Läufer auf c4 'beißt auf Granit', sobald Schwarz 2... e6 spielt.",
+      "Schwarz erreicht eine verbesserte Taimanov-/Kan-Stellung mit einem ganzen Mehrtempo, weil Lc4 wieder zurückziehen muss."
+    ],
+    pawnStructure: "Schwarz errichtet eine kompakte e6/d5/a6/b5-Kette.",
+    famousGames: [],
+    engineEvaluation: -0.35,
+    sidelineNotes: {
+      "e6": "Die beste und simpelste Antwort: schaltet den Lc4 komplett aus und bereitet ...d5 vor."
+    }
+  },
+
+  "rnbqkbnr/pp1ppppp/8/2p5/4PP2/8/PPPP2PP/RNBQKBNR b KQkq f3 0 2": {
+    name: "Sizilianisch: McDonnell-Angriff (2. f4)",
+    reputation: "Fragwürdig / Ungenaue Zugfolge",
+    explanation: "Der alte Weg in den Grand-Prix-Angriff. Weil Weiß noch nicht 2. Nc3 gespielt hat, wird das Feld d5 nicht kontrolliert – Schwarz kann sofort im Zentrum zuschlagen!",
+    strategicGoals: [
+      "Weiß: Direkter Königsangriff mit Sf3, Lb5/Lc4 und f4-f5.",
+      "Schwarz: Sofortiger Gegenschlag im Zentrum mit 2... d5!."
+    ],
+    tacticalMotifs: ["Zentrumsdurchbruch 2... d5! gegen die geschwächte Diagonale e1-h4"],
+    drawbacks: [
+      "Erlaubt Schwarz sofort 2... d5! (im modernen 2. Nc3 Nc6 3. f4 ist d5 gedeckt).",
+      "Schwächt bereits im 2. Zug die Königsstellung und die weißen Felder rund um den Monarchen."
+    ],
+    pawnStructure: "Offenes Zentrum nach 2... d5 3. exd5 Nf6.",
+    famousGames: [],
+    engineEvaluation: -0.3,
+    sidelineNotes: {
+      "d5": "Die beste Widerlegung der ungenauen Zugfolge 2. f4."
     }
   },
 
@@ -1158,6 +1233,188 @@ const OPENING_CATALOG = [
     moves: ["e4", "c5", "Nf3", "Nc6", "Bb5", "g6", "Bxc6", "dxc6", "d3", "Bg7", "h3", "Nf6"]
   },
 
+  // SIZILIANISCH SIDELINES & FALLEN (ANERKANNT + FRAGWÜRDIG)
+  {
+    id: "sicilian-moscow",
+    category: "Sizilianisch Sidelines",
+    eco: "B51",
+    name: "Moskauer Variante (2... d6 3. Bb5+)",
+    reputation: "Anerkannte Sideline",
+    badge: "Anerkannt • Positionell",
+    summary: "Weiß umgeht Najdorf und Drache mit Schach auf b5, tauscht oft den Läufer ab und spielt auf Raumvorteil.",
+    moves: ["e4", "c5", "Nf3", "d6", "Bb5+", "Bd7", "Bxd7+", "Qxd7", "O-O", "Nc6", "c3", "Nf6"]
+  },
+  {
+    id: "sicilian-chekhover",
+    category: "Sizilianisch Sidelines",
+    eco: "B53",
+    name: "Chekhover-Variante (4. Qxd4)",
+    reputation: "Anerkannte Überraschung",
+    badge: "Überraschungswaffe",
+    summary: "Weiß schlägt auf d4 mit der Dame zurück, fesselt nach 4... Nc6 mit Bb5 und meidet alle scharfen Hauptvarianten.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Qxd4", "Nc6", "Bb5", "Bd7", "Bxc6", "Bxc6", "Nc3", "Nf6", "Bg5"]
+  },
+  {
+    id: "sicilian-prins",
+    category: "Sizilianisch Sidelines",
+    eco: "B54",
+    name: "Prins-Variante (5. f3)",
+    reputation: "Anerkannte Sideline",
+    badge: "Anerkannt • Maroczy-Option",
+    summary: "Weiß verzögert Sc3, deckt e4 mit f3 ab und hält sich den Aufbau einer c4/e4-Zange offen.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "f3", "e5", "Nb3", "Be7", "c4"]
+  },
+  {
+    id: "sicilian-kalashnikov",
+    category: "Sizilianisch Sidelines",
+    eco: "B32",
+    name: "Kalashnikov-Variante (4... e5 5. Nb5 d6)",
+    reputation: "Anerkannte scharfe Sideline",
+    badge: "Anerkannt • Dynamisch",
+    summary: "Schwarz vertreibt den Springer sofort mit ...e5 ohne ...Nf6, nimmt das Loch auf d5 in Kauf und greift mit ...f5 an.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb5", "d6", "N1c3", "a6", "Na3", "b5", "Nd5", "Nge7"]
+  },
+  {
+    id: "sicilian-wing-gambit",
+    category: "Sizilianisch Sidelines",
+    eco: "B20",
+    name: "Flügelgambit / Wing Gambit (2. b4)",
+    reputation: "Fragwürdig / Widerlegt",
+    badge: "Fragwürdig • Bauernopfer",
+    summary: "Weiß opfert den b-Bauern für Zentrumskontrolle, wird aber durch den sofortigen Gegenschlag 3... d5! widerlegt.",
+    moves: ["e4", "c5", "b4", "cxb4", "a3", "d5", "exd5", "Qxd5", "Nf3", "e5", "axb4", "Bxb4"]
+  },
+  {
+    id: "sicilian-bowdler",
+    category: "Sizilianisch Sidelines",
+    eco: "B20",
+    name: "Bowdler-Angriff (2. Lc4)",
+    reputation: "Fragwürdig / Tempoverlust",
+    badge: "Fragwürdig • Online-Falle",
+    summary: "Der Läufer auf c4 beißt nach 2... e6 auf Granit und wird von Schwarz mit ...d5 und ...b5 unter Tempogewinn gejagt.",
+    moves: ["e4", "c5", "Bc4", "e6", "Nc3", "a6", "a4", "Nc6", "Nf3", "Nge7", "O-O", "d5"]
+  },
+  {
+    id: "sicilian-snyder",
+    category: "Sizilianisch Sidelines",
+    eco: "B20",
+    name: "Snyder-Variante (2. b3)",
+    reputation: "Offbeat / Passiv",
+    badge: "Offbeat • Fianchetto",
+    summary: "Weiß fianchettiert auf b2, verzichtet aber auf jeden Druck gegen d4 – Schwarz übernimmt mühelos das Zentrum.",
+    moves: ["e4", "c5", "b3", "Nc6", "Bb2", "e5", "Bc4", "Nf6", "Nc3", "d6"]
+  },
+  {
+    id: "sicilian-mengarini",
+    category: "Sizilianisch Sidelines",
+    eco: "B20",
+    name: "Mengarini-Variante (2. a3)",
+    reputation: "Fragwürdig / Langsam",
+    badge: "Fragwürdig • Tempoverlust",
+    summary: "Bereitet ein verzögertes b4 vor, verliert aber wertvolle Entwicklungszeit und fällt gegen ...Nc6 + ...Nf6 zurück.",
+    moves: ["e4", "c5", "a3", "Nc6", "b4", "cxb4", "axb4", "Nf6", "b5", "Nd4", "c3", "Ne6"]
+  },
+  {
+    id: "sicilian-staunton-cochrane",
+    category: "Sizilianisch Sidelines",
+    eco: "B20",
+    name: "Staunton-Cochrane-Variante (2. c4)",
+    reputation: "Fragwürdig / Schwaches d4",
+    badge: "Fragwürdig • Loch auf d4",
+    summary: "Weiß verhindert zwar ...d5, schwächt aber das eigene Schlüsselfeld d4 permanent für schwarze Springer.",
+    moves: ["e4", "c5", "c4", "Nc6", "Nc3", "g6", "g3", "Bg7", "Bg2", "d6", "Nge2", "e5"]
+  },
+  {
+    id: "sicilian-mcdonnell",
+    category: "Sizilianisch Sidelines",
+    eco: "B21",
+    name: "McDonnell-Angriff (2. f4)",
+    reputation: "Fragwürdig / Ungenaue Zugfolge",
+    badge: "Fragwürdig • Erlaubt 2... d5!",
+    summary: "Im Gegensatz zum modernen Grand-Prix-Angriff (2. Nc3 Nc6 3. f4) erlaubt 2. f4 sofort den Zentrumsschlag 2... d5!.",
+    moves: ["e4", "c5", "f4", "d5", "exd5", "Nf6", "Bb5+", "Bd7", "Bxd7+", "Qxd7", "c4", "e6"]
+  },
+  {
+    id: "sicilian-nimzowitsch",
+    category: "Sizilianisch Sidelines",
+    eco: "B29",
+    name: "Nimzowitsch-Sizilianisch (2... Nf6)",
+    reputation: "Offbeat / Zweifelhaft",
+    badge: "Zweifelhaft • Aljechin-Stil",
+    summary: "Schwarz lockt 3. e5 hervor, bleibt aber nach 4. Nc3 e6 5. Nxd5 exd5 6. d4 oft auf einem isolierten d5-Bauern sitzen.",
+    moves: ["e4", "c5", "Nf3", "Nf6", "e5", "Nd5", "Nc3", "e6", "Nxd5", "exd5", "d4", "Nc6", "dxc5", "Bxc5"]
+  },
+  {
+    id: "sicilian-okelly",
+    category: "Sizilianisch Sidelines",
+    eco: "B28",
+    name: "O'Kelly-Variante (2... a6)",
+    reputation: "Offbeat / Trickreich",
+    badge: "Trickreich • Schwach gegen 3. c4",
+    summary: "Spekuliert auf 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5!, wird aber durch 3. c4! oder 3. c3! positionell neutralisiert.",
+    moves: ["e4", "c5", "Nf3", "a6", "c4", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb3", "Nf6", "Nc3"]
+  },
+  {
+    id: "sicilian-hyper-dragon",
+    category: "Sizilianisch Sidelines",
+    eco: "B27",
+    name: "Hyper-Beschleunigter Drache (2... g6)",
+    reputation: "Offbeat / Taktisch riskant",
+    badge: "Riskant • Erlaubt 4. Qxd4!",
+    summary: "Vermeidet zwar Rossolimo, erlaubt Weiß aber nach 3. d4 cxd4 den unangenehmen Damenschlag 4. Qxd4!.",
+    moves: ["e4", "c5", "Nf3", "g6", "d4", "cxd4", "Qxd4", "Nf6", "e5", "Nc6", "Qa4", "Nd5"]
+  },
+  {
+    id: "sicilian-lowenthal",
+    category: "Sizilianisch Sidelines",
+    eco: "B32",
+    name: "Löwenthal-Variante (5... a6 6. Nd6+)",
+    reputation: "Fragwürdig / Läuferpaar-Verlust",
+    badge: "Fragwürdig • Dunkle Felder",
+    summary: "Schwarz lässt den weißen Springer nach d6 springen, gibt das Läuferpaar ab und schwächt alle dunklen Felder.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb5", "a6", "Nd6+", "Bxd6", "Qxd6", "Qf6", "Qd1", "Qg6"]
+  },
+  {
+    id: "sicilian-katalimov",
+    category: "Sizilianisch Sidelines",
+    eco: "B27",
+    name: "Katalimov-Variante (2... b6)",
+    reputation: "Fragwürdig / Passiv",
+    badge: "Fragwürdig • Kein Zentrumsdruck",
+    summary: "Das frühe Damenflügel-Fianchetto kontrolliert d4 nicht – Weiß erhält ein ideales Bauernzentrum.",
+    moves: ["e4", "c5", "Nf3", "b6", "d4", "cxd4", "Nxd4", "Bb7", "Nc3", "a6", "Bd3", "e6", "O-O"]
+  },
+  {
+    id: "sicilian-jalalabad",
+    category: "Sizilianisch Sidelines",
+    eco: "B27",
+    name: "Jalalabad-Variante (2... e5?!)",
+    reputation: "Stark fragwürdig / Fehler",
+    badge: "Fehlerhaft • Bauerverlust",
+    summary: "Schwarz zieht e5 ohne Deckung vor und verliert nach 3. Nxe5! sofort einen Zentrumsbauern oder massive Zeit.",
+    moves: ["e4", "c5", "Nf3", "e5", "Nxe5", "Qe7", "d4", "d6", "Nf3", "Qxe4+", "Be2"]
+  },
+  {
+    id: "sicilian-pin-variation",
+    category: "Sizilianisch Sidelines",
+    eco: "B40",
+    name: "Fesselungs-Variante (5... Bb4?!)",
+    reputation: "Zweifelhaft / Königsflügel offen",
+    badge: "Zweifelhaft • 9. Qg4! droht",
+    summary: "Schwarz fesselt Sc3, entblößt aber seinen Königsflügel gegen 6. e5 Nd5 7. Bd2 und 9. Qg4!.",
+    moves: ["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "Bb4", "e5", "Nd5", "Bd2", "Nxc3", "bxc3", "Be7", "Qg4"]
+  },
+  {
+    id: "sicilian-kupreichik",
+    category: "Sizilianisch Sidelines",
+    eco: "B50",
+    name: "Kupreichik-Variante (5... Bd7)",
+    reputation: "Offbeat / Passiv",
+    badge: "Offbeat • Abwartend",
+    summary: "Schwarz wartet mit der Läuferentwicklung ab, gibt Weiß aber freie Hand für den stärksten Angriffsaufbau.",
+    moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "Bd7", "Bg5", "Nc6", "Qd2"]
+  },
+
   // 1. e4 WELTERÖFFNUNGEN
   {
     id: "ruy-lopez-breyer",
@@ -1331,9 +1588,11 @@ function buildMasterTree() {
           explicitNodeData = {
             ...(explicitNodeData || {}),
             name: customStepNotes[stepIdx].title,
+            reputation: customStepNotes[stepIdx].reputation || explicitNodeData?.reputation || null,
             explanation: customStepNotes[stepIdx].explanation,
             strategicGoals: customStepNotes[stepIdx].goals || explicitNodeData?.strategicGoals || ["Stellung kontrollieren", "Figuren harmonisch entwickeln"],
             tacticalMotifs: customStepNotes[stepIdx].motifs || explicitNodeData?.tacticalMotifs || ["Zentrumsdruck", "Prophylaxe"],
+            drawbacks: customStepNotes[stepIdx].drawbacks || explicitNodeData?.drawbacks || [],
             pawnStructure: customStepNotes[stepIdx].structure || explicitNodeData?.pawnStructure || "Asymmetrisch und flexibel",
             sidelineNotes: {
               ...(explicitNodeData?.sidelineNotes || {}),
@@ -1658,11 +1917,290 @@ function buildMasterTree() {
   addPath(["e4", "c5", "Nf3", "Nc6", "Bb5", "g6", "Bxc6", "dxc6", "d3", "Bg7", "h3", "Nf6"], {
     4: {
       title: "3. Lb5 (Rossolimo-Variante)",
+      reputation: "Anerkannte Sideline",
       explanation: "Strategischer Vorteil: Weiß weicht der offenen Sveshnikov-/Drachen-Theorie elegant aus, droht Doppelbauern auf c6 und spielt auf langfristige strukturelle Vorteile.",
+      drawbacks: [
+        "Weiß gibt für den Doppelbauern meist sein Läuferpaar ab.",
+        "Das Spiel wird deutlich geschlossener – Taktiker vermissen oft den direkten Königsangriff."
+      ],
       sidelineNotes: {
         "g6": "Hauptantwort: Fianchettiert den Läufer nach g7.",
         "e6": "Solide Absicherung von c6."
       }
+    }
+  });
+
+  // 1k. EXTENDED SICILIAN SIDELINES & DUBIOUS TRAPS (RECOGNIZED + REFUTED)
+  addPath(["e4", "c5", "Nf3", "d6", "Bb5+", "Bd7", "Bxd7+", "Qxd7", "O-O", "Nc6", "c3", "Nf6"], {
+    4: {
+      title: "3. Lb5+ (Moskauer Variante)",
+      reputation: "Anerkannte Sideline",
+      explanation: "Weiß gibt sofort Schach auf b5, um die scharfe Haupttheorie nach 3. d4 zu umgehen. Nach 3... Bd7 4. Bxd7+ Qxd7 entsteht ein ruhigeres, positionelles Spiel.",
+      goals: ["Weiß: Schnelle Rochade, c3 und d4.", "Schwarz: Harmonie mit ...Nc6, ...Nf6 und ...g6 herstellen."],
+      drawbacks: [
+        "Weiß tauscht seinen aktiven weißfeldrigen Läufer sehr früh ab.",
+        "Schwarz erhält eine völlig solide Stellung ohne strukturelle Schwächen."
+      ],
+      eval: 0.15
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Qxd4", "Nc6", "Bb5", "Bd7", "Bxc6", "Bxc6", "Nc3", "Nf6", "Bg5"], {
+    6: {
+      title: "4. Dxd4 (Chekhover-Variante)",
+      reputation: "Anerkannte Überraschung",
+      explanation: "Statt mit dem Springer zu nehmen, erobert Weiß mit der Dame zurück und fesselt nach 4... Sc6 den Springer mit 5. Lb5.",
+      goals: ["Weiß: Schnelle Entwicklung (Sc3, Lg5, O-O-O) und Raumvorteil.", "Schwarz: Das Läuferpaar nutzen und mit ...e6, ...Le7, ...O-O Gegendruck aufbauen."],
+      drawbacks: [
+        "Die frühe Damenentwicklung erlaubt Schwarz nach 4... Nc6 sofort ein Entwicklungstempo.",
+        "Nach 5. Bb5 Bd7 6. Bxc6 Bxc6 besitzt Schwarz das starke Läuferpaar auf offenem Brett."
+      ],
+      eval: 0.15
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "f3", "e5", "Nb3", "Be7", "c4"], {
+    8: {
+      title: "5. f3 (Prins-Variante)",
+      reputation: "Anerkannte Sideline",
+      explanation: "Weiß verzögert Sc3, um nach 5... e5 oder 5... Sc6 noch mit c2-c4 einen Maroczy-Aufbau errichten zu können.",
+      goals: ["Weiß: c4, Sc3, Le3 und Kontrolle über d5.", "Schwarz: Schnelles ...e5 oder ...d5 nutzen, solange der weiße Damenflügel noch unentwickelt ist."],
+      drawbacks: [
+        "5. f3 entwickelt keine Figur und schwächt die Diagonale g1-a7 leicht.",
+        "Schwarz kann sofort 5... e5! spielen, ohne dass Weiß den Springer nach f5 schicken kann."
+      ],
+      eval: 0.2
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb5", "d6", "N1c3", "a6", "Na3", "b5", "Nd5", "Nge7"], {
+    7: {
+      title: "4... e5 (Löwenthal / Kalashnikov)",
+      reputation: "Anerkannte scharfe Sideline",
+      explanation: "Schwarz greift den Springer auf d4 sofort an, ohne vorher ...Nf6 zu spielen, und zwingt ihn nach b5.",
+      goals: ["Schwarz: Mit 5... d6 (Kalashnikov) den Springer vertreiben und ...f5 spielen.", "Weiß: Mit 5. Nb5 den Punkt d6 belagern."],
+      drawbacks: [
+        "Hinterlässt dauerhaft ein tiefes Loch auf d5 und einen rückständigen Bauern auf d6.",
+        "Weiß kann mit c4 und N1c3-d5 eine eiserne Kontrolle über die weißen Felder aufbauen."
+      ],
+      eval: 0.35
+    },
+    9: {
+      title: "5... d6 (Kalashnikov-Variante)",
+      reputation: "Anerkannte scharfe Sideline",
+      explanation: "Im Gegensatz zum Löwenthal (5... a6) deckt Schwarz d6 ab, behält seinen schwarzfeldrigen Läufer und spart ...Nf6 vorerst ein.",
+      drawbacks: [
+        "Schwaches Feld d5 und rückständiger d6-Bauer erfordern aktives Figurenspiel.",
+        "Nach 6. c4 kontrolliert Weiß d5 extrem stark (Maroczy-Struktur)."
+      ],
+      eval: 0.35
+    }
+  });
+
+  // DUBIOUS / REFUTED WHITE SIDELINES
+  addPath(["e4", "c5", "b4", "cxb4", "a3", "d5", "exd5", "Qxd5", "Nf3", "e5", "axb4", "Bxb4"], {
+    2: {
+      title: "2. b4 (Flügelgambit / Wing Gambit)",
+      reputation: "Fragwürdig / Widerlegt",
+      explanation: "Weiß opfert den b-Bauern, um den c5-Bauern wegzulocken. Gegen einen vorbereiteten Gegner ist das Gambit jedoch objektiv fehlerhaft.",
+      goals: ["Weiß: 3. a3 und schnelles Zentrum mit d4.", "Schwarz: 2... cxb4 annehmen und sofort mit 3... d5! das Zentrum sprengen."],
+      drawbacks: [
+        "Weiß verliert einen vollen Bauern ohne nachhaltigen Entwicklungsvorsprung.",
+        "Nach 2... cxb4 3. a3 d5! 4. exd5 Qxd5 hat Schwarz zwei zentrale Bauern (e7+d-Linie) gegen einen und entwickelt sich mühelos."
+      ],
+      eval: -0.75
+    },
+    5: {
+      title: "3... d5! (Die Widerlegung des Flügelgambits)",
+      reputation: "Widerlegung",
+      explanation: "Der perfekte Gegenschlag! Schwarz gibt den Mehrbauern bei Bedarf zurück, übernimmt aber sofort das volle Zentrum und die Initiative.",
+      drawbacks: [
+        "Weiß steht nach 4. exd5 Qxd5 5. Nf3 e5 klar schlechter und hat einen geschwächten Damenflügel."
+      ],
+      eval: -0.8
+    }
+  });
+
+  addPath(["e4", "c5", "Bc4", "e6", "Nc3", "a6", "a4", "Nc6", "Nf3", "Nge7", "O-O", "d5"], {
+    2: {
+      title: "2. Lc4 (Bowdler-Angriff)",
+      reputation: "Fragwürdig / Anfängerfalle",
+      explanation: "Weiß zieht den Läufer auf die scheinbar aktive Diagonale a2-g8. Gegen 1... c5 ist dies jedoch ein positioneller Fehlgriff.",
+      goals: ["Schwarz: Mit 2... e6 die Diagonale schließen und mit ...d5 und ...b5 Tempi gewinnen."],
+      drawbacks: [
+        "Der Läufer auf c4 rennt nach 2... e6 gegen eine Granitmauer.",
+        "Schwarz gewinnt mit ...d5 und ...a6/...b5 wertvolle Tempi auf den Läufer und steht bereits nach 6 Zügen besser."
+      ],
+      eval: -0.35
+    }
+  });
+
+  addPath(["e4", "c5", "b3", "Nc6", "Bb2", "e5", "Bc4", "Nf6", "Nc3", "d6"], {
+    2: {
+      title: "2. b3 (Snyder-Variante)",
+      reputation: "Offbeat / Passiv",
+      explanation: "Weiß fianchettiert den Damenläufer nach b2, um die lange Diagonale h1-a8 zu kontrollieren. Allerdings fehlt jeglicher Druck auf das schwarze Zentrum.",
+      drawbacks: [
+        "Weiß verzichtet auf den Kampf um d4.",
+        "Schwarz kann mit 2... Nc6 und 3... e5! eine Botwinnik-Mauer errichten, die den Läufer auf b2 komplett stumpf macht."
+      ],
+      eval: -0.2
+    }
+  });
+
+  addPath(["e4", "c5", "a3", "Nc6", "b4", "cxb4", "axb4", "Nf6", "b5", "Nd4", "c3", "Ne6"], {
+    2: {
+      title: "2. a3 (Mengarini-Variante)",
+      reputation: "Fragwürdig / Tempoverlust",
+      explanation: "Ein abwartender Bauernzug am Rand, der ein verzögertes Flügelgambit vorbereitet, aber wertvolle Entwicklungszeit verschwendet.",
+      drawbacks: [
+        "Reiner Tempoverlust im 2. Zug.",
+        "Nach 2... Nc6 3. b4 cxb4 4. axb4 Nf6! greift Schwarz sofort e4 an und übernimmt die Initiative."
+      ],
+      eval: -0.45
+    }
+  });
+
+  addPath(["e4", "c5", "c4", "Nc6", "Nc3", "g6", "g3", "Bg7", "Bg2", "d6", "Nge2", "e5"], {
+    2: {
+      title: "2. c4 (Staunton-Cochrane-Variante)",
+      reputation: "Fragwürdig / Schwaches Feld d4",
+      explanation: "Weiß will ...d5 verhindern, schafft dabei aber ein riesiges, unheilbares Loch auf dem eigenen Feld d4.",
+      drawbacks: [
+        "Weiß kann nie wieder den Bauernhebel d2-d4 spielen.",
+        "Das Feld d4 wird zum perfekten Außenposten für schwarze Springer (...Nc6-d4)."
+      ],
+      eval: -0.35
+    }
+  });
+
+  addPath(["e4", "c5", "f4", "d5", "exd5", "Nf6", "Bb5+", "Bd7", "Bxd7+", "Qxd7", "c4", "e6"], {
+    2: {
+      title: "2. f4 (McDonnell-Angriff)",
+      reputation: "Fragwürdig / Ungenaue Zugfolge",
+      explanation: "Weiß stürmt sofort mit dem f-Bauern los, ohne vorher 2. Nc3 zu spielen.",
+      drawbacks: [
+        "Weil d5 unkontrolliert ist, schlägt Schwarz sofort mit 2... d5! im Zentrum zu.",
+        "Die Diagonale e1-h4 wird geschwächt, bevor Weiß entwickelt ist."
+      ],
+      eval: -0.3
+    }
+  });
+
+  addPath(["e4", "c5", "Ne2", "Nc6", "Nbc3", "g6", "g3", "Bg7", "Bg2", "d6", "d3", "e6"], {
+    2: {
+      title: "2. Se2 (Keres-System)",
+      reputation: "Offbeat / Eingeschränkt",
+      explanation: "Eine seltene Zugfolge für das Geschlossene Sizilianisch, bei der der Springer auf e2 entwickelt wird.",
+      drawbacks: [
+        "Blockiert vorübergehend den Läufer auf f1 und übt keinerlei Druck auf e5 aus.",
+        "Schwarz kann völlig frei zwischen ...Nc6, ...e5 oder ...d5 wählen."
+      ],
+      eval: -0.15
+    }
+  });
+
+  // DUBIOUS / OFFBEAT BLACK SIDELINES
+  addPath(["e4", "c5", "Nf3", "Nf6", "e5", "Nd5", "Nc3", "e6", "Nxd5", "exd5", "d4", "Nc6", "dxc5", "Bxc5"], {
+    3: {
+      title: "2... Sf6 (Nimzowitsch-Sizilianisch)",
+      reputation: "Offbeat / Zweifelhaft",
+      explanation: "Schwarz provoziert 3. e5 wie in der Aljechin-Verteidigung. Doch im Gegensatz zum Aljechin hat Schwarz bereits ...c5 gezogen.",
+      drawbacks: [
+        "Nach 3. e5 Nd5 4. Nc3 e6 5. Nxd5 exd5 6. d4 bleibt Schwarz mit einem isolierten d5-Bauern (IQP) und Entwicklungsrückstand zurück.",
+        "Alternativ führt 4. Nc3 Nxc3 5. dxc3 zu schnellem weißem Figurenspiel auf den offenen Linien."
+      ],
+      eval: 0.55
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "a6", "c4", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb3", "Nf6", "Nc3"], {
+    3: {
+      title: "2... a6 (O'Kelly-Variante)",
+      reputation: "Offbeat / Trickreich",
+      explanation: "Schwarz spielt schon im 2. Zug ...a6 und hofft auf das automatische 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5!, was ein verbessertes Najdorf ohne ...d6 wäre.",
+      drawbacks: [
+        "Spielt Weiß statt 3. d4 den ruhigen Zug 3. c4! (Maroczy-Aufbau) oder 3. c3! (Alapin), ist 2... a6 ein reiner Tempoverlust.",
+        "Weiß erhält mühelos Raumvorteil und kontrolliert d5."
+      ],
+      eval: 0.45
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "g6", "d4", "cxd4", "Qxd4", "Nf6", "e5", "Nc6", "Qa4", "Nd5"], {
+    3: {
+      title: "2... g6 (Hyper-Beschleunigter Drache)",
+      reputation: "Offbeat / Taktisch riskant",
+      explanation: "Schwarz fianchettiert sofort im 2. Zug, um der Rossolimo-Variante (2... Nc6 3. Bb5) auszuweichen.",
+      drawbacks: [
+        "Weil der Springer noch nicht auf c6 steht, kann Weiß nach 3. d4 cxd4 mit der Dame schlagen: 4. Qxd4! (greift den Turm auf h8 an).",
+        "Nach 4... Nf6 5. e5 Nc6 6. Qa4 Nd5 wird der schwarze Springer mehrfach herumgejagt."
+      ],
+      eval: 0.4
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "Nc6", "d4", "cxd4", "Nxd4", "e5", "Nb5", "a6", "Nd6+", "Bxd6", "Qxd6", "Qf6", "Qd1", "Qg6"], {
+    9: {
+      title: "5... a6 6. Sd6+ (Löwenthal-Variante)",
+      reputation: "Fragwürdig / Läuferpaar-Verlust",
+      explanation: "Schwarz erlaubt dem weißen Springer das Eindringen auf d6, tauscht ihn ab und hofft auf schnelles Figurenspiel gegen die weiße Dame.",
+      drawbacks: [
+        "Schwarz gibt freiwillig das Läuferpaar ab.",
+        "Auf den dunklen Feldern (insbesondere d5 und d6) entstehen dauerhafte strategische Schwächen."
+      ],
+      eval: 0.65
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "b6", "d4", "cxd4", "Nxd4", "Bb7", "Nc3", "a6", "Bd3", "e6", "O-O"], {
+    3: {
+      title: "2... b6 (Katalimov-Variante)",
+      reputation: "Fragwürdig / Passiv",
+      explanation: "Ein seltenes Damenflügel-Fianchetto im 2. Zug, um Weiß aus der Theorie zu locken.",
+      drawbacks: [
+        "2... b6 übt keinerlei Kontrolle über das Zentrumsfeld d4 aus.",
+        "Weiß errichtet mit 3. d4 und 4. Nxd4 ein ideales Zentrum, während der Läufer auf b7 gegen e4/f3 auf Granit beißt."
+      ],
+      eval: 0.65
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "e5", "Nxe5", "Qe7", "d4", "d6", "Nf3", "Qxe4+", "Be2"], {
+    3: {
+      title: "2... e5?! (Jalalabad-Variante)",
+      reputation: "Stark fragwürdig / Grober Fehler",
+      explanation: "Schwarz stößt e5 im 2. Zug ohne jede Deckung vor – ein beliebter Blitz-Bluff, der objektiv verliert.",
+      drawbacks: [
+        "Weiß schlägt einfach 3. Nxe5! und gewinnt einen klaren Zentrumsbauern.",
+        "Holt Schwarz den Bauern mit 3... Qe7 4. d4 d6 5. Nf3 Qxe4+ zurück, hat Weiß nach 6. Be2 und 7. O-O einen riesigen Entwicklungsvorsprung gegen die exponierte Dame."
+      ],
+      eval: 1.25
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "e6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "Bb4", "e5", "Nd5", "Bd2", "Nxc3", "bxc3", "Be7", "Qg4"], {
+    9: {
+      title: "5... Lb4?! (Fesselungs-Variante / Pin Variation)",
+      reputation: "Zweifelhaft / Königsflügel entblößt",
+      explanation: "Schwarz fesselt den Springer auf c3 und greift e4 indirekt an, vernachlässigt dabei aber seinen eigenen Königsflügel.",
+      drawbacks: [
+        "Nach 6. e5 Nd5 7. Bd2 Nxc3 8. bxc3 Be7 schlägt Weiß mit 9. Qg4! brutal auf dem geschwächten Königsflügel zu.",
+        "Schwarz muss oft auf die kurze Rochade verzichten (9... Kf8) oder erhebliche Schwächen in Kauf nehmen."
+      ],
+      eval: 0.75
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "Bd7", "Bg5", "Nc6", "Qd2"], {
+    9: {
+      title: "5... Ld7 (Kupreichik-Variante)",
+      reputation: "Offbeat / Abwartend",
+      explanation: "Schwarz entwickelt zuerst den Damenläufer und lässt noch offen, ob er später mit ...g6 (Drache) oder ...Nc6 (Klassisch) fortsetzt.",
+      drawbacks: [
+        "Etwas passiv: Schwarz übt keinen unmittelbaren Gegendruck aus und überlässt Weiß die freie Wahl des stärksten Angriffsaufbaus."
+      ],
+      eval: 0.45
     }
   });
 
@@ -2030,11 +2568,24 @@ const SmartInfoPanel = ({
       {/* Header */}
       <div className="bg-slate-800/90 px-5 py-3.5 border-b border-slate-700/80 flex flex-col relative">
         <div className="flex justify-between items-start mb-1 gap-2">
-          <h2 className="text-base font-extrabold text-amber-400 tracking-wide leading-tight">
-            {activeMasterGame 
-              ? `Meisterpartie: ${activeMasterGame.title}`
-              : (data ? data.name : "Freie Analyse / Inoffizielle Variante")}
-          </h2>
+          <div className="space-y-1">
+            <h2 className="text-base font-extrabold text-amber-400 tracking-wide leading-tight">
+              {activeMasterGame 
+                ? `Meisterpartie: ${activeMasterGame.title}`
+                : (data ? data.name : "Freie Analyse / Inoffizielle Variante")}
+            </h2>
+            {!activeMasterGame && data?.reputation && (
+              <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                /fragwürdig|fehler|zweifelhaft|widerlegt/i.test(data.reputation)
+                  ? 'bg-red-500/15 text-red-300 border-red-500/40'
+                  : /offbeat|überraschung|riskant/i.test(data.reputation)
+                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+              }`}>
+                {data.reputation}
+              </span>
+            )}
+          </div>
           {!activeMasterGame && data?.engineEvaluation !== undefined && (
             <div className="bg-slate-950/80 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-emerald-400 border border-slate-700 whitespace-nowrap shadow-sm">
               Eval: {data.engineEvaluation > 0 ? `+${data.engineEvaluation}` : data.engineEvaluation}
@@ -2361,6 +2912,23 @@ const SmartInfoPanel = ({
           <div className="space-y-5">
             {data ? (
               <>
+                {data.drawbacks && data.drawbacks.length > 0 && (
+                  <div className="bg-red-950/30 border border-red-500/40 rounded-xl p-3.5 space-y-2">
+                    <h4 className="text-[10px] uppercase tracking-widest text-red-400 font-extrabold flex items-center">
+                      <ShieldAlert className="w-3.5 h-3.5 mr-1.5 text-red-400" />
+                      Nachteile & Widerlegung dieser Variante
+                    </h4>
+                    <ul className="space-y-2">
+                      {data.drawbacks.map((item, idx) => (
+                        <li key={idx} className="flex items-start bg-slate-900/70 p-2.5 rounded-lg border border-red-900/50">
+                          <span className="text-red-400 font-bold text-xs mr-2 mt-0.5">✕</span>
+                          <span className="text-red-100/90 text-xs leading-relaxed">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div>
                   <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-extrabold mb-2">
                     Strategische Pläne & Ziele
@@ -3288,7 +3856,7 @@ export default function App() {
             {/* Category Filter & Search */}
             <div className="p-4 bg-slate-950/70 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
-                {['Alle', 'Sizilianisch', '1. e4 Klassisch', '1. d4 & Flanke'].map((cat) => (
+                {['Alle', 'Sizilianisch', 'Sizilianisch Sidelines', '1. e4 Klassisch', '1. d4 & Flanke'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setAtlasCategory(cat)}
@@ -3328,7 +3896,13 @@ export default function App() {
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-950 text-amber-400 border border-slate-700">
                         {item.eco} • {item.category}
                       </span>
-                      <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded">
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                        /fragwürdig|fehler|zweifelhaft|widerlegt/i.test(item.badge)
+                          ? 'text-red-300 bg-red-500/15 border-red-500/30'
+                          : /offbeat|riskant|trickreich|überraschung/i.test(item.badge)
+                          ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
+                          : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
+                      }`}>
                         {item.badge}
                       </span>
                     </div>
