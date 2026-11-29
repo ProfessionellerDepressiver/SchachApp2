@@ -4497,6 +4497,89 @@ const SmartInfoPanel = ({
                 </div>
               </div>
             </div>
+
+            <div className="bg-slate-800/40 border border-slate-800 p-3.5 rounded-xl space-y-1.5 text-xs text-slate-300">
+              <div className="font-bold text-slate-200">Weitere Brett-Markierungen beim Antippen einer Figur:</div>
+              <p>• <span className="text-emerald-400 font-bold">Grüne Punkte:</span> Erlaubte freie Zielfelder.</p>
+              <p>• <span className="text-red-400 font-bold">Rote Ringe:</span> Erlaubte Schlagzüge.</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 7. MAIN APPLICATION COMPONENT
+// ==========================================
+export default function App() {
+  const [game, setGame] = useState(() => new Chess());
+  const [fen, setFen] = useState(() => new Chess().fen());
+  const [moveHistory, setMoveHistory] = useState([]);
+  const [boardOrientation, setBoardOrientation] = useState('white');
+  const [showArrows, setShowArrows] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [selectedSquare, setSelectedSquare] = useState(null);
+  const [optionSquares, setOptionSquares] = useState({});
+
+  // Master Game Replay State
+  const [activeMasterGame, setActiveMasterGame] = useState(null);
+  const [masterGameIndex, setMasterGameIndex] = useState(0);
+  const [masterMoveNotice, setMasterMoveNotice] = useState(null);
+
+  // Opening Atlas Modal State
+  const [isAtlasOpen, setIsAtlasOpen] = useState(false);
+  const [atlasCategory, setAtlasCategory] = useState('Alle');
+  const [atlasSearch, setAtlasSearch] = useState('');
+
+  // Responsive Chessboard Sizing
+  const boardContainerRef = useRef(null);
+  const [boardWidth, setBoardWidth] = useState(480);
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (boardContainerRef.current) {
+        const containerW = boardContainerRef.current.clientWidth;
+        const size = Math.max(260, Math.min(540, containerW));
+        setBoardWidth(size);
+      }
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  // Build Opening Tree once & resolve current position node
+  const openingTree = useMemo(() => buildOpeningTree(), []);
+
+  const currentNode = useMemo(() => {
+    let node = openingTree;
+    for (const san of moveHistory) {
+      if (node && node.children && node.children[san]) {
+        node = node.children[san];
+      } else {
+        node = null;
+        break;
+      }
+    }
+    if (node) return node;
+
+    const cleanFen = fen.split(' ').slice(0, 4).join(' ');
+    const exactMatch = Object.keys(CORE_ENCYCLOPEDIA).find(
+      (k) => k.split(' ').slice(0, 4).join(' ') === cleanFen
+    );
+    if (exactMatch) {
+      return {
+        fen,
+        san: moveHistory[moveHistory.length - 1] || null,
+        children: {},
+        encyclopediaData: CORE_ENCYCLOPEDIA[exactMatch]
+      };
+    }
+    return null;
+  }, [openingTree, moveHistory, fen]);
+
   // Run Real Stockfish Web Worker + Instant Offline Fallback
   const [engineResult, setEngineResult] = useState(null);
   const [stockfishStatus, setStockfishStatus] = useState('loading'); // 'loading' | 'ready' | 'offline-fallback'
