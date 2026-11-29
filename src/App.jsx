@@ -23,6 +23,9 @@ import {
   Search,
   Award,
   Palette,
+  Cpu,
+  Activity,
+  Zap,
   X
 } from 'lucide-react';
 
@@ -543,6 +546,654 @@ const CORE_ENCYCLOPEDIA = {
       "exd5": "Der konsequenteste Zug – öffnet das Zentrum."
     }
   }
+};
+
+// ==========================================
+// 2B. 100% OFFLINE CHESS ENGINE (PeSTO + ALPHA-BETA + QUIESCENCE)
+// ==========================================
+const PIECE_VALUES = [0, 100, 320, 330, 500, 900, 20000];
+
+const PST_PAWN = [
+   0,  0,  0,  0,  0,  0,  0,  0,
+  50, 50, 50, 50, 50, 50, 50, 50,
+  10, 10, 20, 30, 30, 20, 10, 10,
+   5,  5, 10, 25, 25, 10,  5,  5,
+   0,  0,  0, 22, 22,  0,  0,  0,
+   5, -5,-10,  0,  0,-10, -5,  5,
+   5, 10, 10,-22,-22, 10, 10,  5,
+   0,  0,  0,  0,  0,  0,  0,  0
+];
+
+const PST_KNIGHT = [
+ -50,-40,-30,-30,-30,-30,-40,-50,
+ -40,-20,  0,  0,  0,  0,-20,-40,
+ -30,  0, 10, 15, 15, 10,  0,-30,
+ -30,  5, 15, 20, 20, 15,  5,-30,
+ -30,  0, 15, 20, 20, 15,  0,-30,
+ -30,  5, 10, 15, 15, 10,  5,-30,
+ -40,-20,  0,  5,  5,  0,-20,-40,
+ -50,-40,-30,-30,-30,-30,-40,-50
+];
+
+const PST_BISHOP = [
+ -20,-10,-10,-10,-10,-10,-10,-20,
+ -10,  0,  0,  0,  0,  0,  0,-10,
+ -10,  0,  5, 10, 10,  5,  0,-10,
+ -10,  5,  5, 10, 10,  5,  5,-10,
+ -10,  0, 10, 10, 10, 10,  0,-10,
+ -10, 10, 10, 10, 10, 10, 10,-10,
+ -10,  5,  0,  0,  0,  0,  5,-10,
+ -20,-10,-10,-10,-10,-10,-10,-20
+];
+
+const PST_ROOK = [
+   0,  0,  0,  0,  0,  0,  0,  0,
+   5, 10, 10, 10, 10, 10, 10,  5,
+  -5,  0,  0,  0,  0,  0,  0, -5,
+  -5,  0,  0,  0,  0,  0,  0, -5,
+  -5,  0,  0,  0,  0,  0,  0, -5,
+  -5,  0,  0,  0,  0,  0,  0, -5,
+  -5,  0,  0,  0,  0,  0,  0, -5,
+   0,  0,  0,  5,  5,  0,  0,  0
+];
+
+const PST_QUEEN = [
+ -20,-10,-10, -5, -5,-10,-10,-20,
+ -10,  0,  0,  0,  0,  0,  0,-10,
+ -10,  0,  5,  5,  5,  5,  0,-10,
+  -5,  0,  5,  5,  5,  5,  0, -5,
+   0,  0,  5,  5,  5,  5,  0, -5,
+ -10,  5,  5,  5,  5,  5,  0,-10,
+ -10,  0,  5,  0,  0,  0,  0,-10,
+ -20,-10,-10, -5, -5,-10,-10,-20
+];
+
+const PST_KING = [
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -30,-40,-40,-50,-50,-40,-40,-30,
+ -20,-30,-30,-40,-40,-30,-30,-20,
+ -10,-20,-20,-20,-20,-20,-20,-10,
+  20, 20,  0,  0,  0,  0, 20, 20,
+  20, 30, 10,  0,  0, 10, 30, 20
+];
+
+const PST_MAP = [null, PST_PAWN, PST_KNIGHT, PST_BISHOP, PST_ROOK, PST_QUEEN, PST_KING];
+
+const parseFenToArray = (fen) => {
+  const board = new Int8Array(64);
+  const parts = fen.split(' ');
+  const rows = parts[0].split('/');
+  const map = { P: 1, N: 2, B: 3, R: 4, Q: 5, K: 6, p: -1, n: -2, b: -3, r: -4, q: -5, k: -6 };
+  for (let r = 0; r < 8; r++) {
+    let c = 0;
+    for (let i = 0; i < rows[r].length; i++) {
+      const ch = rows[r][i];
+      if (ch >= '1' && ch <= '8') {
+        c += parseInt(ch, 10);
+      } else {
+        board[r * 8 + c] = map[ch] || 0;
+        c++;
+      }
+    }
+  }
+  return { board, turn: parts[1] === 'w' ? 1 : -1 };
+};
+
+const sqNameToIndex = (sq) => {
+  const file = sq.charCodeAt(0) - 97;
+  const rank = 8 - parseInt(sq[1], 10);
+  return rank * 8 + file;
+};
+
+const evaluateBoardFast = (board) => {
+  let score = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = board[sq];
+    if (p === 0) continue;
+    const absP = Math.abs(p);
+    const pst = PST_MAP[absP];
+    if (p > 0) {
+      score += PIECE_VALUES[absP] + pst[sq];
+    } else {
+      score -= PIECE_VALUES[absP] + pst[sq ^ 56];
+    }
+  }
+  return score;
+};
+
+const isSquareAttackedBy = (board, sq, bySide) => {
+  const r = sq >> 3;
+  const c = sq & 7;
+
+  // Pawns
+  const pRow = r + bySide;
+  if (pRow >= 0 && pRow < 8) {
+    if (c > 0 && board[pRow * 8 + (c - 1)] === bySide) return true;
+    if (c < 7 && board[pRow * 8 + (c + 1)] === bySide) return true;
+  }
+
+  // Knights
+  const kOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for (let i = 0; i < 8; i++) {
+    const nr = r + kOffsets[i][0];
+    const nc = c + kOffsets[i][1];
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr * 8 + nc] === 2 * bySide) return true;
+  }
+
+  // King
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr * 8 + nc] === 6 * bySide) return true;
+    }
+  }
+
+  // Rook / Queen orthogonal
+  const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (let i = 0; i < 4; i++) {
+    let nr = r + ortho[i][0], nc = c + ortho[i][1];
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr * 8 + nc];
+      if (p !== 0) {
+        if (p === 4 * bySide || p === 5 * bySide) return true;
+        break;
+      }
+      nr += ortho[i][0];
+      nc += ortho[i][1];
+    }
+  }
+
+  // Bishop / Queen diagonal
+  const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  for (let i = 0; i < 4; i++) {
+    let nr = r + diag[i][0], nc = c + diag[i][1];
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr * 8 + nc];
+      if (p !== 0) {
+        if (p === 3 * bySide || p === 5 * bySide) return true;
+        break;
+      }
+      nr += diag[i][0];
+      nc += diag[i][1];
+    }
+  }
+
+  return false;
+};
+
+const generateFastMoves = (board, side, capturesOnly = false) => {
+  const moves = [];
+  for (let sq = 0; sq < 64; sq++) {
+    const p = board[sq];
+    if (p === 0 || (side === 1 ? p < 0 : p > 0)) continue;
+    const absP = Math.abs(p);
+    const r = sq >> 3;
+    const c = sq & 7;
+
+    if (absP === 1) {
+      const dir = -side;
+      const startRow = side === 1 ? 6 : 1;
+      const promoRow = side === 1 ? 0 : 7;
+      const nr = r + dir;
+      if (nr >= 0 && nr < 8) {
+        if (!capturesOnly && board[nr * 8 + c] === 0) {
+          moves.push({ from: sq, to: nr * 8 + c, cap: 0, promo: nr === promoRow ? 5 * side : 0 });
+          const nnr = r + dir * 2;
+          if (r === startRow && board[nnr * 8 + c] === 0) {
+            moves.push({ from: sq, to: nnr * 8 + c, cap: 0, promo: 0 });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc;
+          if (nc >= 0 && nc < 8) {
+            const target = board[nr * 8 + nc];
+            if (target !== 0 && (side === 1 ? target < 0 : target > 0)) {
+              moves.push({ from: sq, to: nr * 8 + nc, cap: Math.abs(target), promo: nr === promoRow ? 5 * side : 0 });
+            }
+          }
+        }
+      }
+    } else if (absP === 2) {
+      const kOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (let i = 0; i < 8; i++) {
+        const nr = r + kOffsets[i][0], nc = c + kOffsets[i][1];
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const target = board[nr * 8 + nc];
+          if (target === 0 && !capturesOnly) {
+            moves.push({ from: sq, to: nr * 8 + nc, cap: 0, promo: 0 });
+          } else if (target !== 0 && (side === 1 ? target < 0 : target > 0)) {
+            moves.push({ from: sq, to: nr * 8 + nc, cap: Math.abs(target), promo: 0 });
+          }
+        }
+      }
+    } else if (absP === 6) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr * 8 + nc];
+            if (target === 0 && !capturesOnly) {
+              moves.push({ from: sq, to: nr * 8 + nc, cap: 0, promo: 0 });
+            } else if (target !== 0 && (side === 1 ? target < 0 : target > 0)) {
+              moves.push({ from: sq, to: nr * 8 + nc, cap: Math.abs(target), promo: 0 });
+            }
+          }
+        }
+      }
+    } else {
+      const dirs = absP === 3
+        ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+        : absP === 4
+        ? [[-1,0],[1,0],[0,-1],[0,1]]
+        : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+      for (let i = 0; i < dirs.length; i++) {
+        let nr = r + dirs[i][0], nc = c + dirs[i][1];
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const target = board[nr * 8 + nc];
+          if (target === 0) {
+            if (!capturesOnly) moves.push({ from: sq, to: nr * 8 + nc, cap: 0, promo: 0 });
+          } else {
+            if (side === 1 ? target < 0 : target > 0) {
+              moves.push({ from: sq, to: nr * 8 + nc, cap: Math.abs(target), promo: 0 });
+            }
+            break;
+          }
+          nr += dirs[i][0];
+          nc += dirs[i][1];
+        }
+      }
+    }
+  }
+  moves.sort((a, b) => (b.cap * 10 + (b.promo ? 80 : 0)) - (a.cap * 10 + (a.promo ? 80 : 0)));
+  return moves;
+};
+
+const quiescenceSearch = (board, alpha, beta, side, qDepth) => {
+  const standPat = side * evaluateBoardFast(board);
+  if (standPat >= beta) return beta;
+  if (standPat > alpha) alpha = standPat;
+  if (qDepth <= 0) return alpha;
+
+  const captures = generateFastMoves(board, side, true);
+  for (let i = 0; i < captures.length; i++) {
+    const m = captures[i];
+    const movedPiece = board[m.from];
+    const capturedPiece = board[m.to];
+    board[m.to] = m.promo !== 0 ? m.promo : movedPiece;
+    board[m.from] = 0;
+
+    let kingSq = -1;
+    for (let s = 0; s < 64; s++) {
+      if (board[s] === 6 * side) { kingSq = s; break; }
+    }
+    const illegal = kingSq !== -1 && isSquareAttackedBy(board, kingSq, -side);
+
+    let score = -99999;
+    if (!illegal) {
+      score = -quiescenceSearch(board, -beta, -alpha, -side, qDepth - 1);
+    }
+
+    board[m.from] = movedPiece;
+    board[m.to] = capturedPiece;
+
+    if (illegal) continue;
+    if (score >= beta) return beta;
+    if (score > alpha) alpha = score;
+  }
+  return alpha;
+};
+
+const alphaBetaSearch = (board, depth, alpha, beta, side) => {
+  if (depth === 0) {
+    return quiescenceSearch(board, alpha, beta, side, 4);
+  }
+
+  const moves = generateFastMoves(board, side, false);
+  let legalCount = 0;
+
+  for (let i = 0; i < moves.length; i++) {
+    const m = moves[i];
+    const movedPiece = board[m.from];
+    const capturedPiece = board[m.to];
+    board[m.to] = m.promo !== 0 ? m.promo : movedPiece;
+    board[m.from] = 0;
+
+    let kingSq = -1;
+    for (let s = 0; s < 64; s++) {
+      if (board[s] === 6 * side) { kingSq = s; break; }
+    }
+    const illegal = kingSq !== -1 && isSquareAttackedBy(board, kingSq, -side);
+
+    let score = -99999;
+    if (!illegal) {
+      legalCount++;
+      score = -alphaBetaSearch(board, depth - 1, -beta, -alpha, -side);
+    }
+
+    board[m.from] = movedPiece;
+    board[m.to] = capturedPiece;
+
+    if (illegal) continue;
+    if (score >= beta) return beta;
+    if (score > alpha) alpha = score;
+  }
+
+  if (legalCount === 0) {
+    let kingSq = -1;
+    for (let s = 0; s < 64; s++) {
+      if (board[s] === 6 * side) { kingSq = s; break; }
+    }
+    if (kingSq !== -1 && isSquareAttackedBy(board, kingSq, -side)) {
+      return -90000 - depth * 100;
+    }
+    return 0;
+  }
+
+  return alpha;
+};
+
+const runOfflineEngine = (fen) => {
+  const chess = new Chess(fen);
+  if (chess.isCheckmate()) {
+    return {
+      evalScore: chess.turn() === 'w' ? -99.0 : 99.0,
+      mateIn: 0,
+      bestMove: null,
+      depth: 3
+    };
+  }
+  if (chess.isDraw()) {
+    return { evalScore: 0.0, mateIn: null, bestMove: null, depth: 3 };
+  }
+
+  const legalMoves = chess.moves({ verbose: true });
+  if (legalMoves.length === 0) {
+    return { evalScore: 0.0, mateIn: null, bestMove: null, depth: 3 };
+  }
+
+  const { board, turn } = parseFenToArray(fen);
+  let bestScore = -100000;
+  let bestMove = legalMoves[0];
+
+  // Prioritize captures & central moves at root for fast pruning
+  legalMoves.sort((a, b) => {
+    const scoreA = (a.captured ? 10 : 0) + (['e4','d4','e5','d5'].includes(a.to) ? 3 : 0);
+    const scoreB = (b.captured ? 10 : 0) + (['e4','d4','e5','d5'].includes(b.to) ? 3 : 0);
+    return scoreB - scoreA;
+  });
+
+  for (let i = 0; i < legalMoves.length; i++) {
+    const m = legalMoves[i];
+    const nextChess = new Chess(fen);
+    nextChess.move(m);
+    const { board: nextBoard } = parseFenToArray(nextChess.fen());
+    const score = -alphaBetaSearch(nextBoard, 2, -100000, 100000, -turn);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = m;
+    }
+  }
+
+  const whiteCentipawns = bestScore * turn;
+  const isMate = Math.abs(whiteCentipawns) > 80000;
+  const matePlies = isMate ? Math.max(1, Math.round((90300 - Math.abs(whiteCentipawns)) / 100)) : null;
+
+  return {
+    evalScore: Number((whiteCentipawns / 100).toFixed(2)),
+    mateIn: isMate ? (whiteCentipawns > 0 ? Math.ceil(matePlies / 2) : -Math.ceil(matePlies / 2)) : null,
+    bestMove: bestMove ? { from: bestMove.from, to: bestMove.to, san: bestMove.san } : null,
+    depth: 3,
+    engineName: 'Offline-Engine'
+  };
+};
+
+// ==========================================
+// 2B-2. REAL STOCKFISH UCI WEB WORKER (WITH OFFLINE CACHE)
+// ==========================================
+const STOCKFISH_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+
+const createStockfishWorker = async () => {
+  let scriptSourceUrl = STOCKFISH_CDN_URL;
+
+  // Cache Stockfish script locally so it works offline after the first load
+  try {
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open('stockfish-engine-cache-v1');
+      let cachedResponse = await cache.match(STOCKFISH_CDN_URL);
+      if (!cachedResponse) {
+        const fetched = await fetch(STOCKFISH_CDN_URL, { mode: 'cors' });
+        if (fetched && fetched.ok) {
+          await cache.put(STOCKFISH_CDN_URL, fetched.clone());
+          cachedResponse = fetched;
+        }
+      }
+      if (cachedResponse) {
+        const scriptText = await cachedResponse.text();
+        const engineBlob = new Blob([scriptText], { type: 'application/javascript' });
+        scriptSourceUrl = URL.createObjectURL(engineBlob);
+      }
+    }
+  } catch (e) {
+    scriptSourceUrl = STOCKFISH_CDN_URL;
+  }
+
+  const bootstrapCode = `
+    try {
+      importScripts(${JSON.stringify(scriptSourceUrl)});
+    } catch (err) {
+      self.postMessage('SF_LOAD_ERROR:' + (err && err.message ? err.message : 'Offline'));
+    }
+  `;
+  const workerBlob = new Blob([bootstrapCode], { type: 'application/javascript' });
+  const workerUrl = URL.createObjectURL(workerBlob);
+  const worker = new Worker(workerUrl);
+
+  return {
+    worker,
+    cleanup: () => {
+      worker.terminate();
+      URL.revokeObjectURL(workerUrl);
+      if (scriptSourceUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(scriptSourceUrl);
+      }
+    }
+  };
+};
+
+// ==========================================
+// 2C. OFFLINE REAL-TIME PRINCIPLE ANALYZER
+// ==========================================
+const analyzePositionPrinciples = (fen, moveHistory, engineResult) => {
+  const chess = new Chess(fen);
+  const board = chess.board();
+  const turn = chess.turn(); // 'w' or 'b'
+  const ply = moveHistory.length;
+  const lastSan = ply > 0 ? moveHistory[ply - 1] : null;
+  const lastColor = ply > 0 ? (ply % 2 === 1 ? 'w' : 'b') : null;
+  const lastSideLabel = lastColor === 'w' ? 'Weiß' : 'Schwarz';
+  const currentSideLabel = turn === 'w' ? 'Weiß' : 'Schwarz';
+
+  const strategicInsights = [];
+  const tacticalWarnings = [];
+  let verdictBadge = 'Solider Entwicklungszug';
+  let verdictTone = 'neutral';
+
+  // Count developed minor pieces & check back rank
+  let whiteDev = 0;
+  let blackDev = 0;
+  if (board[7][1]?.type !== 'n') whiteDev++;
+  if (board[7][6]?.type !== 'n') whiteDev++;
+  if (board[7][2]?.type !== 'b') whiteDev++;
+  if (board[7][5]?.type !== 'b') whiteDev++;
+
+  if (board[0][1]?.type !== 'n') blackDev++;
+  if (board[0][6]?.type !== 'n') blackDev++;
+  if (board[0][2]?.type !== 'b') blackDev++;
+  if (board[0][5]?.type !== 'b') blackDev++;
+
+  // Center control check (d4, e4, d5, e5)
+  const centerCoords = [
+    { r: 4, c: 3, name: 'd4' },
+    { r: 4, c: 4, name: 'e4' },
+    { r: 3, c: 3, name: 'd5' },
+    { r: 3, c: 4, name: 'e5' }
+  ];
+  let whiteCenterPawns = 0;
+  let blackCenterPawns = 0;
+  centerCoords.forEach(({ r, c }) => {
+    const cell = board[r][c];
+    if (cell && cell.type === 'p') {
+      if (cell.color === 'w') whiteCenterPawns++;
+      else blackCenterPawns++;
+    }
+  });
+
+  // Analyze last move if available
+  if (lastSan && ply <= 22) {
+    // 1. Early Queen move
+    if (lastSan.startsWith('Q') && ply <= 12) {
+      verdictBadge = 'Früher Damenausflug (Tempogefahr)';
+      verdictTone = 'warn';
+      tacticalWarnings.push(
+        `${lastSideLabel} hat die Dame bereits im ${Math.ceil(ply / 2)}. Zug (${lastSan}) herausgezogen. ${currentSideLabel} kann sie jetzt oft mit Tempo durch natürliche Leichtfigurenzüge (Sc3/Sf3/Lc4 bzw. ...Sc6/...Sf6) jagen.`
+      );
+    }
+
+    // 2. Flank pawn push (a3/h3/a6/h6/g4/g5/b4/b5) while undeveloped
+    const flankRegex = /^(a3|h3|a6|h6|g4|g5|b4|b5|a4|h4|a5|h5)$/;
+    const moverDev = lastColor === 'w' ? whiteDev : blackDev;
+    if (flankRegex.test(lastSan) && moverDev <= 2 && ply <= 14) {
+      verdictBadge = 'Unmotivierter Randbauernzug';
+      verdictTone = 'warn';
+      strategicInsights.push(
+        `Der Flügelzug ${lastSan} entwickelt keine Figur und kämpft nicht direkt um das Zentrum. ${currentSideLabel} sollte diesen Zeitgewinn nutzen, um das Zentrum zu besetzen oder die eigenen Leichtfiguren schnell ins Spiel zu bringen.`
+      );
+    }
+
+    // 3. Repeated piece move in opening
+    if (ply >= 4) {
+      const prevSameSideSan = moveHistory[ply - 3];
+      if (
+        prevSameSideSan &&
+        /^[NBRQ]/.test(lastSan) &&
+        lastSan[0] === prevSameSideSan[0] &&
+        !lastSan.includes('x')
+      ) {
+        verdictBadge = 'Mehrfacher Zug derselben Figur';
+        verdictTone = 'warn';
+        strategicInsights.push(
+          `${lastSideLabel} bewegt bereits zum zweiten Mal hintereinander eine Figur desselben Typs (${prevSameSideSan} → ${lastSan}), obwohl noch andere Figuren auf der Grundreihe warten.`
+        );
+      }
+    }
+
+    // 4. King diagonal weakening (f3/f6/g4/g5)
+    if (/^(f3|f6|g4|g5)$/.test(lastSan) && ply <= 14) {
+      verdictBadge = 'Königsflügel geschwächt';
+      verdictTone = 'danger';
+      tacticalWarnings.push(
+        `Achtung: ${lastSan} öffnet die Königsdiagonale (e1-h4 bzw. e8-h5). Prüfe immer sofort taktische Schachs oder Springer-Einschläge gegen den Königsflügel!`
+      );
+    }
+  }
+
+  // Structural self-block checks
+  if (board[7][3]?.type === 'p' && board[5][3]?.type === 'b') {
+    tacticalWarnings.push(
+      'Strukturelle Blockade bei Weiß: Der Läufer auf d3 steht vor dem ungezogenen d2-Bauern und sperrt dadurch den Damenläufer auf c1 ein.'
+    );
+  }
+  if (board[0][3]?.type === 'p' && board[2][3]?.type === 'b') {
+    tacticalWarnings.push(
+      'Strukturelle Blockade bei Schwarz: Der Läufer auf d6 steht vor dem ungezogenen d7-Bauern und blockiert den eigenen Läufer auf c8.'
+    );
+  }
+  if (board[7][3]?.type === 'p' && board[6][2]?.type === 'p' && board[5][2]?.type === 'n') {
+    strategicInsights.push(
+      'Hinweis für Weiß: Der Springer auf c3 blockiert den c2-Bauern – in d4-Stellungen fehlt dadurch oft der wichtige Hebel c2-c4.'
+    );
+  }
+
+  // Center & Development balance
+  if (whiteCenterPawns === 0 && blackCenterPawns >= 1) {
+    strategicInsights.push(
+      'Zentrumsvorteil für Schwarz: Schwarz kontrolliert das Zentrum mit Bauern, während Weiß noch keinen Bauern ins Zentrum gestellt hat.'
+    );
+  } else if (blackCenterPawns === 0 && whiteCenterPawns >= 1) {
+    strategicInsights.push(
+      'Zentrumsvorteil für Weiß: Weiß dominiert die Zentralfelder mit Bauern – Schwarz muss rasch mit ...d5 oder ...c5 Gegendruck erzeugen.'
+    );
+  } else if (whiteCenterPawns === 0 && blackCenterPawns === 0 && ply >= 3) {
+    strategicInsights.push(
+      'Offenes / unbesetztes Zentrum: Keine Seite hat bisher Bauern auf e4/d4/e5/d5 fixiert – idealer Moment, um das Zentrum selbst in Besitz zu nehmen!'
+    );
+  }
+
+  const devDiff = whiteDev - blackDev;
+  if (devDiff >= 2) {
+    strategicInsights.push(
+      `Entwicklungsvorsprung für Weiß (${whiteDev} vs. ${blackDev} entwickelte Leichtfiguren): Weiß sollte jetzt das Zentrum öffnen, solange Schwarz noch hinterherhinkt.`
+    );
+  } else if (devDiff <= -2) {
+    strategicInsights.push(
+      `Entwicklungsvorsprung für Schwarz (${blackDev} vs. ${whiteDev} entwickelte Leichtfiguren): Schwarz kann mit zentralen Bauernstößen die Initiative übernehmen.`
+    );
+  }
+
+  // King safety check after ply 12
+  const whiteKingOnStart = board[7][4]?.type === 'k';
+  const blackKingOnStart = board[0][4]?.type === 'k';
+  if (ply >= 12) {
+    if (whiteKingOnStart && !blackKingOnStart) {
+      tacticalWarnings.push(
+        'Königssicherheit: Schwarz hat bereits rochiert, während der weiße König noch unrochiert auf e1 steht – Schwarz sollte die e- oder d-Linie öffnen!'
+      );
+    } else if (blackKingOnStart && !whiteKingOnStart) {
+      tacticalWarnings.push(
+        'Königssicherheit: Weiß ist rochiert, während der schwarze König noch in der Brettmitte auf e8 steht – Weiß sollte sofort das Zentrum aufreißen!'
+      );
+    }
+  }
+
+  // Engine evaluation check for tactical blunders
+  if (engineResult) {
+    if (engineResult.evalScore >= 1.35 && lastColor === 'b') {
+      verdictBadge = 'Ungenauigkeit / Fehler von Schwarz';
+      verdictTone = 'danger';
+    } else if (engineResult.evalScore <= -1.35 && lastColor === 'w') {
+      verdictBadge = 'Ungenauigkeit / Fehler von Weiß';
+      verdictTone = 'danger';
+    }
+  }
+
+  if (strategicInsights.length === 0) {
+    strategicInsights.push(
+      `Ausgeglichene freie Mittelspiel-/Eröffnungsstruktur (${whiteDev} weiße vs. ${blackDev} schwarze Leichtfiguren entwickelt). Achte auf harmonische Figurenentwicklung und rechtzeitige Rochade.`
+    );
+  }
+
+  if (engineResult?.bestMove) {
+    const engineLabel = engineResult.engineName || 'Stockfish';
+    tacticalWarnings.unshift(
+      `${engineLabel} (Tiefe ${engineResult.depth}) Empfehlung für ${currentSideLabel}: ${engineResult.bestMove.san} (Stellungsbewertung: ${
+        engineResult.mateIn !== null
+          ? `Matt in ${Math.abs(engineResult.mateIn)}`
+          : `${engineResult.evalScore > 0 ? '+' : ''}${engineResult.evalScore.toFixed(1)}`
+      }).`
+    );
+  }
+
+  return {
+    verdictBadge,
+    verdictTone,
+    strategicInsights,
+    tacticalWarnings,
+    pawnStructureSummary: `Zentrumsbauern aktiv: Weiß ${whiteCenterPawns} / Schwarz ${blackCenterPawns} • Entwickelte Leichtfiguren: Weiß ${whiteDev}/4, Schwarz ${blackDev}/4.`
+  };
 };
 
 // ==========================================
@@ -1745,6 +2396,148 @@ const OPENING_CATALOG = [
     badge: "Widerlegt • Königsflügel ruiniert",
     summary: "Der berüchtigte Flankenstoß 1. g4 schwächt den Königsflügel irreversibel – nach 1... d5! 2. Lg2 Lxg4 steht Schwarz bereits klar besser.",
     moves: ["g4", "d5", "Bg2", "Bxg4", "c4", "c6", "cxd5", "cxd5", "Qb3", "e6", "Qxb7", "Nd7"]
+  },
+
+  // LOGISCH AUSSEHENDE UNKONVENTIONELLE ZÜGE (CLUBSPIELER-ABWEICHUNGEN)
+  {
+    id: "unconv-wayward-queen",
+    category: "Unkonventionelle Züge",
+    eco: "C20",
+    name: "Früher Damenausflug / Parham-Angriff (2. Dh5?!)",
+    reputation: "Fragwürdig / Tempoverlust",
+    badge: "Logischer Anfängerzug • Wird mit Tempo gejagt",
+    summary: "Sieht nach direktem Angriff auf e5 und f7 aus, verliert aber nach 2... Sc6 3. Lc4 g6! 4. Df3 Sf6 wertvolle Entwicklungstempi.",
+    moves: ["e4", "e5", "Qh5", "Nc6", "Bc4", "g6", "Qf3", "Nf6", "Ne2", "Bg7", "d3", "O-O"]
+  },
+  {
+    id: "unconv-passive-d3-open",
+    category: "Unkonventionelle Züge",
+    eco: "C44",
+    name: "Passives 3. d3?! im Offenen Spiel",
+    reputation: "Offbeat / Passiv",
+    badge: "Sieht solide aus • Sperrt Lf1 ein",
+    summary: "Weiß deckt e4 übervorsichtig mit 3. d3, sperrt aber seinen eigenen Königsläufer ein – Schwarz gleicht sofort mit 3... d5! aus.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "d3", "Nf6", "Be2", "d5", "exd5", "Nxd5", "O-O", "Be7"]
+  },
+  {
+    id: "unconv-italian-four-knights-trick",
+    category: "Unkonventionelle Züge",
+    eco: "C50",
+    name: "Italienisches Vierspringerspiel (4. Sc3 Sf6 5. Lc4?!)",
+    reputation: "Fragwürdig / Zentrumsgabel-Trick",
+    badge: "Sieht harmonisch aus • 5... Sxe4! sprengt Zentrum",
+    summary: "Scheinbar natürliche Entwicklung aller Figuren, erlaubt Schwarz aber sofort 5... Nxe4! 6. Nxe4 d5! mit starkem Zentrum.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "Nc3", "Nf6", "Bc4", "Nxe4", "Nxe4", "d5", "Bd3", "dxe4", "Bxe4"]
+  },
+  {
+    id: "unconv-ruy-cordel-bc5",
+    category: "Unkonventionelle Züge",
+    eco: "C64",
+    name: "Spanisch: Frühes 3... Lc5?! (Cordel-Verteidigung)",
+    reputation: "Fragwürdig / Tempoverlust",
+    badge: "Logischer Läuferzug • Erlaubt c3 + d4!",
+    summary: "Schwarz entwickelt den Läufer aktiv nach c5, doch Weiß errichtet mit 4. c3! und 5. d4! ein starkes Zentrum mit Tempo gegen Lc5.",
+    moves: ["e4", "e5", "Nf3", "Nc6", "Bb5", "Bc5", "c3", "Nf6", "O-O", "O-O", "d4", "Bb6"]
+  },
+  {
+    id: "unconv-delayed-bowdler",
+    category: "Unkonventionelle Züge",
+    eco: "B50",
+    name: "Verzögerter Bowdler gegen Sizilianisch (3. Lc4?!)",
+    reputation: "Fragwürdig / Tempoverlust",
+    badge: "Häufiger Online-Zug • Prallt an ...e6 ab",
+    summary: "Nach 1. e4 c5 2. Sf3 d6 zieht Weiß 3. Lc4 statt 3. d4 – Schwarz spielt ...Sf6 und ...e6 und gewinnt sofort Zeit gegen den Läufer.",
+    moves: ["e4", "c5", "Nf3", "d6", "Bc4", "Nf6", "Nc3", "e6", "O-O", "Be7", "d4", "cxd4", "Nxd4"]
+  },
+  {
+    id: "unconv-sicilian-early-d3",
+    category: "Unkonventionelle Züge",
+    eco: "B20",
+    name: "Sizilianisch: Frühes 2. d3?! ohne Sc3",
+    reputation: "Offbeat / Passiv",
+    badge: "Vorsichtiger Zug • Überlässt Schwarz Raum",
+    summary: "Weiß will einfach e4 decken und ruhig entwickeln, gibt Schwarz aber freie Hand für ...Sc6, ...g6, ...Lg7 und ...d5.",
+    moves: ["e4", "c5", "d3", "Nc6", "Nf3", "g6", "g3", "Bg7", "Bg2", "e6", "O-O", "Nge7"]
+  },
+  {
+    id: "unconv-french-nc3-d4",
+    category: "Unkonventionelle Züge",
+    eco: "C00",
+    name: "Französisch: 2. Sf3 d5 3. Sc3?! (Erlaubt 3... d4!)",
+    reputation: "Fragwürdig / Raumverlust",
+    badge: "Logische Deckung • Springer wird vertrieben",
+    summary: "Weiß deckt e4 mit 3. Sc3 statt e5/exd5 zu spielen – Schwarz stößt sofort 3... d4! vor und gewinnt Raum mit Tempo.",
+    moves: ["e4", "e6", "Nf3", "d5", "Nc3", "d4", "Ne2", "c5", "Ng3", "Nc6", "Bc4", "Nf6"]
+  },
+  {
+    id: "unconv-early-london-bf4",
+    category: "Unkonventionelle Züge",
+    eco: "D00",
+    name: "Sofortiges 2. Lf4?! vor 2. Sf3 im Damenbauernspiel",
+    reputation: "Offbeat / Empfindliches b2",
+    badge: "Sieht wie London aus • 2... c5! 3. e3 Db6!",
+    summary: "Zieht Weiß 2. Lf4 bevor Sf3 steht, greift Schwarz sofort mit 2... c5! und 3... Db6! den ungedeckten Bauern auf b2 an.",
+    moves: ["d4", "d5", "Bf4", "c5", "e3", "Nc6", "c3", "Qb6", "Qb3", "c4", "Qc2", "Bf5"]
+  },
+  {
+    id: "unconv-queens-pawn-nc3",
+    category: "Unkonventionelle Züge",
+    eco: "D00",
+    name: "Symmetrisches 2. Sc3?! im Damenbauernspiel",
+    reputation: "Fragwürdig / Blockiert c-Bauern",
+    badge: "Natürlicher Springerzug • Verhindert c2-c4",
+    summary: "Der Springer auf c3 blockiert den wichtigen c2-Bauern – Schwarz baut mit ...Sf6, ...c6 und ...Lf5 ein müheloses Zentrum auf.",
+    moves: ["d4", "d5", "Nc3", "Nf6", "Bf4", "c6", "e3", "Bf5", "Nf3", "e6", "Bd3", "Bxd3"]
+  },
+  {
+    id: "unconv-veresov-2nc3",
+    category: "Unkonventionelle Züge",
+    eco: "D01",
+    name: "Indisch: 1. d4 Sf6 2. Sc3?! (Veresov-Versuch)",
+    reputation: "Offbeat / Blockiert c-Bauern",
+    badge: "Zielt auf e4 • Schwarz verhindert mit 2... d5!",
+    summary: "Weiß will 3. e4 erzwingen, doch Schwarz stoppt den Plan sofort mit 2... d5! und nutzt den blockierten c2-Bauern aus.",
+    moves: ["d4", "Nf6", "Nc3", "d5", "Bg5", "Bf5", "f3", "c5", "e4", "dxe4", "d5", "exf3"]
+  },
+  {
+    id: "unconv-early-bg4-philidor",
+    category: "Unkonventionelle Züge",
+    eco: "C41",
+    name: "Frühe Fesselung 3... Lg4?! vor Königsflügel-Entwicklung",
+    reputation: "Fragwürdig / Schwaches b7",
+    badge: "Sieht aggressiv aus • Erlaubt Db3 & h3/g4",
+    summary: "Schwarz fesselt Sf3 bevor Lf8/Sg8 entwickelt sind – Weiß nutzt das ungedeckte Feld b7 und gewinnt das Läuferpaar.",
+    moves: ["e4", "e5", "Nf3", "d6", "Bc4", "Bg4", "Nc3", "Nc6", "h3", "Bh5", "Nxe5", "Bxd1", "Bxf7+", "Ke7", "Nd5#"]
+  },
+  {
+    id: "unconv-english-defense-b6",
+    category: "Unkonventionelle Züge",
+    eco: "A40",
+    name: "Englische Verteidigung (1. d4 e6 2. c4 b6?!)",
+    reputation: "Offbeat / Zentrumsverlust",
+    badge: "Hypermodernes Fianchetto • Weiß baut d4+e4",
+    summary: "Schwarz fianchettiert sofort nach b7, erlaubt Weiß aber mit 3. e4! und 4. Ld3 ein mächtiges Bauernzentrum.",
+    moves: ["d4", "e6", "c4", "b6", "e4", "Bb7", "Bd3", "Nc6", "Nf3", "Nb4", "Be2", "Bxe4"]
+  },
+  {
+    id: "unconv-bishops-opening-passive-d3",
+    category: "Unkonventionelle Züge",
+    eco: "C24",
+    name: "Läufereröffnung mit passivem 3. d3?!",
+    reputation: "Offbeat / Passiv",
+    badge: "Vorsichtiger Aufbau • Schwarz übernimmt Zentrum",
+    summary: "Nach 1. e4 e5 2. Lc4 Sf6 spielt Weiß 3. d3 statt 3. d4 – Schwarz bereitet mit ...c6 sofort ...d5! vor.",
+    moves: ["e4", "e5", "Bc4", "Nf6", "d3", "c6", "Nf3", "d5", "exd5", "cxd5", "Bb3", "Nc6"]
+  },
+  {
+    id: "unconv-sicilian-closed-nc3-nc6-nc3",
+    category: "Unkonventionelle Züge",
+    eco: "B23",
+    name: "Sizilianisch: 2. Sf3 Sc6 3. Sc3?! (Verzicht auf d4)",
+    reputation: "Offbeat / Harmlos",
+    badge: "Natürliche Entwicklung • Schwarz gleicht sofort aus",
+    summary: "Ohne 3. d4 oder 3. Lb5 kann Schwarz bequem ...g6, ...Lg7 und ...e6/...Sge7 spielen, ohne dass Weiß Druck aufbaut.",
+    moves: ["e4", "c5", "Nf3", "Nc6", "Nc3", "g6", "Bb5", "Bg7", "O-O", "e5", "d3", "Nge7"]
   }
 ];
 
@@ -2921,6 +3714,147 @@ const buildOpeningTree = () => {
     }
   });
 
+  // --- 5. LOGISCH AUSSEHENDE UNKONVENTIONELLE ZÜGE (CLUBSPIELER-ABWEICHUNGEN) ---
+  addPath(["e4", "e5", "Qh5", "Nc6", "Bc4", "g6", "Qf3", "Nf6", "Ne2", "Bg7", "d3", "O-O"], {
+    2: {
+      title: "2. Dh5?! (Früher Damenausflug / Parham-Angriff)",
+      reputation: "Fragwürdig / Tempoverlust",
+      explanation: "Sieht für Einsteiger extrem gefährlich aus, weil gleichzeitig e5 und f7 bedroht werden.",
+      drawbacks: ["Nach 2... Nc6! (deckt e5) und 3. Bc4 g6! 4. Qf3 Nf6! gewinnt Schwarz mehrere Entwicklungstempi gegen die exponierte Dame."],
+      eval: -0.45
+    }
+  });
+
+  addPath(["e4", "e5", "Nf3", "Nc6", "d3", "Nf6", "Be2", "d5", "exd5", "Nxd5", "O-O", "Be7"], {
+    4: {
+      title: "3. d3?! (Passives Zentrum im Offenen Spiel)",
+      reputation: "Offbeat / Passiv",
+      explanation: "Weiß deckt e4 übervorsichtig und will ruhig entwickeln.",
+      drawbacks: ["Sperrt den eigenen Läufer f1 ein und überlässt Schwarz sofort den bequemen Gegenstoß 3... d5! mit vollem Ausgleich."],
+      eval: -0.15
+    }
+  });
+
+  addPath(["e4", "e5", "Nf3", "Nc6", "Nc3", "Nf6", "Bc4", "Nxe4", "Nxe4", "d5", "Bd3", "dxe4", "Bxe4"], {
+    6: {
+      title: "4. Lc4?! (Italienisches Vierspringerspiel – Gabel-Falle)",
+      reputation: "Fragwürdig / Zentrumsgabel-Trick",
+      explanation: "Sieht wie harmonische Entwicklung aller vier Leichtfiguren aus.",
+      drawbacks: ["Erlaubt Schwarz sofort das Scheinopfer 4... Nxe4! 5. Nxe4 d5!, wodurch Schwarz das Zentrum mit Tempo übernimmt."],
+      eval: -0.35
+    }
+  });
+
+  addPath(["e4", "e5", "Nf3", "Nc6", "Bb5", "Bc5", "c3", "Nf6", "O-O", "O-O", "d4", "Bb6"], {
+    5: {
+      title: "3... Lc5?! (Cordel-Verteidigung im Spanier)",
+      reputation: "Fragwürdig / Tempoverlust",
+      explanation: "Schwarz ignoriert die Spannung auf c6/e5 und entwickelt den Läufer aktiv nach c5.",
+      drawbacks: ["Weiß nutzt den exponierten Läufer auf c5 sofort als Zielscheibe für 4. c3! und 5. d4!."],
+      eval: 0.45
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "d6", "Bc4", "Nf6", "Nc3", "e6", "O-O", "Be7", "d4", "cxd4", "Nxd4"], {
+    4: {
+      title: "3. Lc4?! (Verzögerter Bowdler-Angriff)",
+      reputation: "Fragwürdig / Tempoverlust",
+      explanation: "Weiß zielt scheinbar logisch auf f7, anstatt das Zentrum mit 3. d4 zu öffnen.",
+      drawbacks: ["Nach 3... Nf6 und 4... e6! steht der Läufer auf c4 völlig wirkungslos und verliert später Zeit gegen ...a6/...b5 oder ...d5."],
+      eval: -0.3
+    }
+  });
+
+  addPath(["e4", "c5", "d3", "Nc6", "Nf3", "g6", "g3", "Bg7", "Bg2", "e6", "O-O", "Nge7"], {
+    2: {
+      title: "2. d3?! (Passives Sizilianisch ohne Sc3)",
+      reputation: "Offbeat / Passiv",
+      explanation: "Weiß will e4 decken und fianchettieren, ohne vorher 2. Sc3 zu ziehen.",
+      drawbacks: ["Ohne den Springer auf c3 fehlt Weiß jede Kontrolle über d5 – Schwarz baut mit ...Nc6, ...g6, ...Bg7 und ...d5 mühelos Gegenspiel auf."],
+      eval: -0.15
+    }
+  });
+
+  addPath(["e4", "e6", "Nf3", "d5", "Nc3", "d4", "Ne2", "c5", "Ng3", "Nc6", "Bc4", "Nf6"], {
+    4: {
+      title: "3. Sc3?! (Französisch: Erlaubt 3... d4!)",
+      reputation: "Fragwürdig / Raumverlust",
+      explanation: "Weiß deckt e4 mit dem Springer, anstatt 3. e5 oder 3. exd5 zu spielen.",
+      drawbacks: ["Schwarz stößt sofort 3... d4! vor, vertreibt den Springer vom besten Feld c3 und gewinnt wichtigen Raum im Zentrum."],
+      eval: -0.35
+    }
+  });
+
+  addPath(["d4", "d5", "Bf4", "c5", "e3", "Nc6", "c3", "Qb6", "Qb3", "c4", "Qc2", "Bf5"], {
+    2: {
+      title: "2. Lf4?! (Frühes London vor 2. Sf3)",
+      reputation: "Offbeat / Empfindliches b2",
+      explanation: "Weiß entwickelt Lf4 sofort im 2. Zug.",
+      drawbacks: ["Da der Damenflügel ungedeckt ist, kann Schwarz sofort mit 2... c5! und 3... Qb6! den Bauern b2 und d4 unter Druck setzen."],
+      eval: -0.15
+    }
+  });
+
+  addPath(["d4", "d5", "Nc3", "Nf6", "Bf4", "c6", "e3", "Bf5", "Nf3", "e6", "Bd3", "Bxd3"], {
+    2: {
+      title: "2. Sc3?! (Symmetrischer Springerzug im Damenbauernspiel)",
+      reputation: "Fragwürdig / Blockiert c-Bauern",
+      explanation: "Ein typischer natürlicher Zug, der aber das wichtigste Prinzip in d4-Spielen verletzt.",
+      drawbacks: ["Der Springer auf c3 blockiert dauerhaft den eigenen c2-Bauern, sodass Weiß das schwarze d5-Zentrum nicht mehr mit c2-c4 angreifen kann."],
+      eval: -0.2
+    }
+  });
+
+  addPath(["d4", "Nf6", "Nc3", "d5", "Bg5", "Bf5", "f3", "c5", "e4", "dxe4", "d5", "exf3"], {
+    2: {
+      title: "2. Sc3?! (Veresov-Versuch gegen Indisch)",
+      reputation: "Offbeat / Blockiert c-Bauern",
+      explanation: "Weiß bereitet 3. e4 vor.",
+      drawbacks: ["Schwarz verhindert e4 sofort mit 2... d5! und nutzt aus, dass Weiß c2-c4 nicht mehr spielen kann."],
+      eval: -0.2
+    }
+  });
+
+  addPath(["e4", "e5", "Nf3", "d6", "Bc4", "Bg4", "Nc3", "Nc6", "h3", "Bh5", "Nxe5", "Bxd1", "Bxf7+", "Ke7", "Nd5#"], {
+    5: {
+      title: "3... Lg4?! (Frühe Fesselung & Legal-Matt-Falle)",
+      reputation: "Fragwürdig / Schwaches b7",
+      explanation: "Schwarz fesselt Sf3, bevor der Königsflügel entwickelt ist.",
+      drawbacks: ["Lässt b7 ungedeckt und führt bei unvorsichtigem Spiel direkt in das berühmte Seekadetten-Matt (Legal-Matt) mit Sxe5!."],
+      eval: 0.7
+    }
+  });
+
+  addPath(["d4", "e6", "c4", "b6", "e4", "Bb7", "Bd3", "Nc6", "Nf3", "Nb4", "Be2", "Bxe4"], {
+    3: {
+      title: "2... b6?! (Englische Verteidigung)",
+      reputation: "Offbeat / Zentrumsverlust",
+      explanation: "Schwarz fianchettiert sofort nach b7, um e4 aus der Ferne anzugreifen.",
+      drawbacks: ["Erlaubt Weiß mit 3. e4! ein breites Bauernzentrum (c4 + d4 + e4) und deutlichen Raumvorteil."],
+      eval: 0.5
+    }
+  });
+
+  addPath(["e4", "e5", "Bc4", "Nf6", "d3", "c6", "Nf3", "d5", "exd5", "cxd5", "Bb3", "Nc6"], {
+    4: {
+      title: "3. d3?! (Passives Läuferspiel)",
+      reputation: "Offbeat / Passiv",
+      explanation: "Weiß spielt ruhig 3. d3 in der Läufereröffnung.",
+      drawbacks: ["Schwarz bereitet mit 3... c6 sofort den zentralen Gegenschlag 4... d5! mit Tempo gegen Lc4 vor."],
+      eval: -0.2
+    }
+  });
+
+  addPath(["e4", "c5", "Nf3", "Nc6", "Nc3", "g6", "Bb5", "Bg7", "O-O", "e5", "d3", "Nge7"], {
+    4: {
+      title: "3. Sc3?! (Verzicht auf d4 gegen 2... Sc6)",
+      reputation: "Offbeat / Harmlos",
+      explanation: "Weiß entwickelt den zweiten Springer statt 3. d4 oder 3. Lb5 zu spielen.",
+      drawbacks: ["Gibt Schwarz alle Zeit der Welt für ...g6, ...Lg7, ...e5 und ...Sge7 ohne jeglichen Zentrumsdruck."],
+      eval: -0.1
+    }
+  });
+
   return root;
 };
 
@@ -2998,6 +3932,7 @@ const THEORY_ARROW_COLORS = [
   "rgba(168, 85, 247, 0.85)"    // 4th / Sideline 3: Purple (#a855f7)
 ];
 const MASTER_GAME_ARROW_COLOR = "rgba(239, 68, 68, 0.95)"; // Bright Red (#ef4444)
+const ENGINE_ARROW_COLOR = "rgba(6, 182, 212, 0.92)";      // Cyan / Teal (#06b6d4)
 
 // ==========================================
 // 6. SMART INFO PANEL COMPONENT
@@ -3011,7 +3946,9 @@ const SmartInfoPanel = ({
   onNextMasterMove, 
   onPrevMasterMove, 
   onExitMasterGame,
-  masterMoveNotice 
+  masterMoveNotice,
+  engineResult,
+  principleAnalysis
 }) => {
   const [activeTab, setActiveTab] = useState('explanation');
 
@@ -3064,17 +4001,21 @@ const SmartInfoPanel = ({
           <div>
             <div className="flex items-center justify-between space-x-2 mb-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center space-x-1">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Großmeister-Enzyklopädie</span>
+                {data ? <BookOpen className="w-3.5 h-3.5" /> : <Cpu className="w-3.5 h-3.5 text-cyan-400" />}
+                <span>{data ? "Großmeister-Enzyklopädie" : "Offline Live-Analyse & Engine"}</span>
               </span>
-              {data?.reputation && (
+              {data?.reputation ? (
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getReputationStyle(data.reputation)}`}>
                   {data.reputation}
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded border bg-cyan-950/70 text-cyan-300 border-cyan-700/60">
+                  100 % Offline aktiv
                 </span>
               )}
             </div>
             <h2 className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug">
-              {data ? data.name : "Freie Analyse / Nebenvariante"}
+              {data ? data.name : "Unkonventionelle / Freie Stellung"}
             </h2>
           </div>
         )}
@@ -3161,11 +4102,73 @@ const SmartInfoPanel = ({
         {activeTab === 'explanation' && (
           <div className="space-y-4">
             {!data ? (
-              <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl text-xs text-slate-300 leading-relaxed space-y-3">
+              <div className="space-y-4">
                 {activeMasterGame ? (
-                  <p>Du befindest dich im <strong>Meisterpartien-Modus</strong> ({activeMasterGame.title}). Folge den roten Pfeilen auf dem Brett!</p>
+                  <div className="bg-slate-800/40 border border-slate-800 p-4 rounded-xl text-xs text-slate-300 leading-relaxed">
+                    <p>Du befindest dich im <strong>Meisterpartien-Modus</strong> ({activeMasterGame.title}). Folge den roten Pfeilen auf dem Brett!</p>
+                  </div>
                 ) : (
-                  <p>Diese Stellung weicht vom hinterlegten Eröffnungsbuch ab. Nutze den Button <strong>„Zurück“</strong>, um zu den farbigen Theorie-Pfeilen zurückzukehren, oder wähle oben im <strong>Eröffnungs-Atlas</strong> eine Variante aus.</p>
+                  <>
+                    {/* Live Principle Analyzer Card */}
+                    <div className="bg-cyan-950/30 border border-cyan-700/60 p-4 rounded-xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300 flex items-center space-x-1.5">
+                          <Activity className="w-4 h-4 text-cyan-400" />
+                          <span>Echtzeit-Prinzipien-Check</span>
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            principleAnalysis?.verdictTone === 'danger'
+                              ? 'bg-red-950/80 text-red-300 border-red-700'
+                              : principleAnalysis?.verdictTone === 'warn'
+                              ? 'bg-amber-950/80 text-amber-300 border-amber-700'
+                              : 'bg-emerald-950/70 text-emerald-300 border-emerald-700'
+                          }`}
+                        >
+                          {principleAnalysis?.verdictBadge || 'Freie Analyse'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        {(principleAnalysis?.strategicInsights || []).map((insight, idx) => (
+                          <p key={idx} className="text-xs text-slate-200 leading-relaxed">
+                            {insight}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+
+                    {principleAnalysis?.pawnStructureSummary && (
+                      <div>
+                        <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-extrabold mb-2">
+                          Live-Status: Zentrum & Entwicklung
+                        </h4>
+                        <p className="text-slate-300 bg-slate-800/40 p-3.5 rounded-xl border border-slate-800 text-xs leading-relaxed">
+                          {principleAnalysis.pawnStructureSummary}
+                        </p>
+                      </div>
+                    )}
+
+                    {engineResult?.bestMove && (
+                      <div
+                        onClick={() => onSelectMove(engineResult.bestMove.san)}
+                        className="bg-slate-800/70 hover:bg-slate-800 border border-cyan-600/50 p-3.5 rounded-xl cursor-pointer transition-all flex items-center justify-between"
+                      >
+                        <div className="flex items-center space-x-2.5">
+                          <Zap className="w-4 h-4 text-cyan-400" />
+                          <div>
+                            <div className="text-[11px] text-slate-400 font-bold">
+                              Stärkste {engineResult.engineName || 'Stockfish'}-Empfehlung (Tiefe {engineResult.depth})
+                            </div>
+                            <div className="text-sm font-mono font-extrabold text-white">{engineResult.bestMove.san}</div>
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold text-cyan-400 flex items-center">
+                          Ausführen <ChevronRight className="w-4 h-4 ml-0.5" />
+                        </span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             ) : (
@@ -3204,8 +4207,36 @@ const SmartInfoPanel = ({
               const allSan = Array.from(new Set([...availableMoves, ...Object.keys(noteMap)]));
               if (allSan.length === 0) {
                 return (
-                  <div className="text-xs text-slate-400 italic bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-2">
-                    <p>Ende dieser tiefen Buch-Linie erreicht. Du kannst jetzt frei weiterziehen oder oben im <strong>Eröffnungs-Atlas</strong> eine weitere Sideline auswählen!</p>
+                  <div className="space-y-3">
+                    <div className="text-xs text-slate-300 bg-slate-800/40 p-4 rounded-xl border border-slate-800 space-y-2 leading-relaxed">
+                      <p>Diese Stellung liegt außerhalb des hinterlegten Theoriebuchs. <strong>{engineResult?.engineName || 'Stockfish'}</strong> hat die Stellung live berechnet:</p>
+                    </div>
+                    {engineResult?.bestMove && (
+                      <div
+                        onClick={() => onSelectMove(engineResult.bestMove.san)}
+                        className="p-3.5 rounded-xl bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-600/60 cursor-pointer transition-all"
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="flex items-center space-x-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                            <span className="font-mono font-extrabold text-sm text-white">{engineResult.bestMove.san}</span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60">
+                              {engineResult.engineName || 'Stockfish'} • T{engineResult.depth}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-bold text-cyan-300 flex items-center">
+                            Zug ausführen <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300">
+                          Empfohlene Fortsetzung (Tiefe {engineResult.depth}, Bewertung:{' '}
+                          {engineResult.mateIn !== null
+                            ? `Matt in ${Math.abs(engineResult.mateIn)}`
+                            : `${engineResult.evalScore > 0 ? '+' : ''}${engineResult.evalScore.toFixed(1)}`}
+                          ).
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               }
@@ -3271,6 +4302,24 @@ const SmartInfoPanel = ({
               </div>
             )}
 
+            {/* Live Tactical Warnings from Offline Analyzer */}
+            {principleAnalysis?.tacticalWarnings && principleAnalysis.tacticalWarnings.length > 0 && (
+              <div className="bg-cyan-950/30 border border-cyan-700/60 p-4 rounded-xl space-y-2.5">
+                <h4 className="text-[11px] uppercase tracking-wider text-cyan-300 font-extrabold flex items-center space-x-1.5">
+                  <Cpu className="w-4 h-4 text-cyan-400" />
+                  <span>Offline-Taktik- & Prinzipien-Check</span>
+                </h4>
+                <ul className="space-y-2">
+                  {principleAnalysis.tacticalWarnings.map((warn, i) => (
+                    <li key={i} className="text-xs text-slate-200 leading-relaxed flex items-start space-x-2">
+                      <span className="text-cyan-400 font-bold mt-0.5">•</span>
+                      <span>{warn}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div>
               <h4 className="text-[10px] uppercase tracking-widest text-slate-500 font-extrabold mb-2">
                 Strategische & Taktische Ziele
@@ -3285,7 +4334,7 @@ const SmartInfoPanel = ({
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-slate-400 italic">Wähle eine Eröffnung im Atlas, um alle taktischen Motive zu sehen.</p>
+                <p className="text-xs text-slate-400 italic">Nutze oben den Offline-Taktik-Check oder wähle eine Variante im Eröffnungs-Atlas.</p>
               )}
             </div>
 
@@ -3437,86 +4486,193 @@ const SmartInfoPanel = ({
                   </p>
                 </div>
               </div>
-            </div>
 
-            <div className="bg-slate-800/40 border border-slate-800 p-3.5 rounded-xl space-y-2">
-              <h5 className="text-[10px] uppercase tracking-widest text-slate-400 font-extrabold">
-                Markierungen beim Antippen einer Figur
-              </h5>
-              <div className="flex items-center space-x-2 text-xs text-slate-300">
-                <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
-                <span><strong>Grüner Punkt:</strong> Erlaubtes freies Zielfeld</span>
-              </div>
-              <div className="flex items-center space-x-2 text-xs text-slate-300">
-                <span className="w-3 h-3 rounded-full border-2 border-red-500 inline-block"></span>
-                <span><strong>Roter Ring:</strong> Erlaubter Schlagzug</span>
+              <div className="bg-cyan-950/30 border border-cyan-500/40 p-3.5 rounded-xl flex items-start space-x-3">
+                <span className="w-4 h-4 rounded-full bg-cyan-400 flex-shrink-0 mt-0.5 shadow-md shadow-cyan-400/40"></span>
+                <div className="space-y-1">
+                  <div className="text-xs font-extrabold text-cyan-300">Türkiser Pfeil – Stockfish-Empfehlung</div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Erscheint automatisch, sobald ein Zug außerhalb des Eröffnungsbuchs gespielt wird, und zeigt den besten Gegenzug von Stockfish (Tiefe 15).
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-
-      </div>
-    </div>
-  );
-};
-
-// ==========================================
-// 7. MAIN APPLICATION COMPONENT
-// ==========================================
-export default function App() {
-  const openingTreeRoot = useMemo(() => buildOpeningTree(), []);
-
-  const [game, setGame] = useState(() => new Chess());
-  const [fen, setFen] = useState(() => game.fen());
-  const [moveHistory, setMoveHistory] = useState([]);
-  const [boardOrientation, setBoardOrientation] = useState('white');
-  const [showArrows, setShowArrows] = useState(true);
-  const [muted, setMuted] = useState(false);
-
-  // Click-to-move states
-  const [selectedSquare, setSelectedSquare] = useState(null);
-  const [optionSquares, setOptionSquares] = useState({});
-
-  // Master Game Mode
-  const [activeMasterGame, setActiveMasterGame] = useState(null);
-  const [masterGameIndex, setMasterGameIndex] = useState(0);
-  const [masterMoveNotice, setMasterMoveNotice] = useState(null);
-
-  // Atlas Modal
-  const [isAtlasOpen, setIsAtlasOpen] = useState(false);
-  const [atlasCategory, setAtlasCategory] = useState('Alle');
-  const [atlasSearch, setAtlasSearch] = useState('');
-
-  // Responsive board sizing
-  const boardContainerRef = useRef(null);
-  const [boardWidth, setBoardWidth] = useState(480);
+  // Run Real Stockfish Web Worker + Instant Offline Fallback
+  const [engineResult, setEngineResult] = useState(null);
+  const [stockfishStatus, setStockfishStatus] = useState('loading'); // 'loading' | 'ready' | 'offline-fallback'
+  const stockfishRef = useRef(null);
+  const activeSearchFenRef = useRef(fen);
 
   useEffect(() => {
-    const updateSize = () => {
-      if (boardContainerRef.current) {
-        const w = boardContainerRef.current.offsetWidth;
-        if (w > 0) setBoardWidth(Math.min(w, 540));
-      } else {
-        setBoardWidth(Math.min(window.innerWidth - 32, 540));
-      }
+    let isMounted = true;
+    let cleanupFn = null;
+
+    createStockfishWorker()
+      .then(({ worker, cleanup }) => {
+        if (!isMounted) {
+          cleanup();
+          return;
+        }
+        cleanupFn = cleanup;
+        stockfishRef.current = { worker, ready: false };
+
+        worker.onmessage = (event) => {
+          if (!isMounted) return;
+          const line = typeof event.data === 'string' ? event.data.trim() : '';
+          if (!line) return;
+
+          if (line.startsWith('SF_LOAD_ERROR:')) {
+            setStockfishStatus('offline-fallback');
+            return;
+          }
+
+          if (line === 'uciok') {
+            worker.postMessage('setoption name Hash value 32');
+            worker.postMessage('isready');
+            return;
+          }
+
+          if (line === 'readyok') {
+            if (stockfishRef.current) stockfishRef.current.ready = true;
+            setStockfishStatus('ready');
+            const targetFen = activeSearchFenRef.current;
+            const checkChess = new Chess(targetFen);
+            if (!checkChess.isGameOver()) {
+              worker.postMessage('stop');
+              worker.postMessage(`position fen ${targetFen}`);
+              worker.postMessage('go depth 15');
+            }
+            return;
+          }
+
+          // Parse live UCI info lines (depth, cp/mate score, principal variation)
+          if (line.startsWith('info ') && line.includes(' score ')) {
+            const depthMatch = line.match(/\bdepth (\d+)/);
+            const cpMatch = line.match(/\bscore cp (-?\d+)/);
+            const mateMatch = line.match(/\bscore mate (-?\d+)/);
+            const pvMatch = line.match(/\bpv ([a-h][1-8])([a-h][1-8])([qrbn])?/);
+
+            const targetFen = activeSearchFenRef.current;
+            const turnSign = targetFen.split(' ')[1] === 'w' ? 1 : -1;
+            const parsedDepth = depthMatch ? parseInt(depthMatch[1], 10) : 12;
+
+            let nextEval = null;
+            let nextMate = null;
+            if (mateMatch) {
+              nextMate = parseInt(mateMatch[1], 10) * turnSign;
+              nextEval = nextMate > 0 ? 99.0 : -99.0;
+            } else if (cpMatch) {
+              nextEval = Number(((parseInt(cpMatch[1], 10) * turnSign) / 100).toFixed(2));
+            }
+
+            let parsedBestMove = null;
+            if (pvMatch) {
+              try {
+                const tempChess = new Chess(targetFen);
+                const m = tempChess.move({
+                  from: pvMatch[1],
+                  to: pvMatch[2],
+                  promotion: pvMatch[3] || undefined
+                });
+                if (m) {
+                  parsedBestMove = { from: m.from, to: m.to, san: m.san };
+                }
+              } catch (e) {
+                // ignore transient pv mismatch
+              }
+            }
+
+            if (nextEval !== null) {
+              setEngineResult((prev) => ({
+                evalScore: nextEval,
+                mateIn: nextMate,
+                bestMove: parsedBestMove || prev?.bestMove || null,
+                depth: parsedDepth,
+                engineName: 'Stockfish'
+              }));
+            }
+            return;
+          }
+
+          // Parse final Stockfish bestmove
+          if (line.startsWith('bestmove ')) {
+            const moveMatch = line.match(/^bestmove ([a-h][1-8])([a-h][1-8])([qrbn])?/);
+            if (moveMatch) {
+              const targetFen = activeSearchFenRef.current;
+              try {
+                const tempChess = new Chess(targetFen);
+                const m = tempChess.move({
+                  from: moveMatch[1],
+                  to: moveMatch[2],
+                  promotion: moveMatch[3] || undefined
+                });
+                if (m) {
+                  setEngineResult((prev) => ({
+                    evalScore: prev?.evalScore ?? 0.0,
+                    mateIn: prev?.mateIn ?? null,
+                    bestMove: { from: m.from, to: m.to, san: m.san },
+                    depth: Math.max(prev?.depth || 15, 15),
+                    engineName: 'Stockfish'
+                  }));
+                }
+              } catch (e) {
+                // ignore if position changed
+              }
+            }
+          }
+        };
+
+        worker.onerror = () => {
+          if (isMounted) setStockfishStatus('offline-fallback');
+        };
+
+        worker.postMessage('uci');
+      })
+      .catch(() => {
+        if (isMounted) setStockfishStatus('offline-fallback');
+      });
+
+    return () => {
+      isMounted = false;
+      if (cleanupFn) cleanupFn();
+      stockfishRef.current = null;
     };
-    updateSize();
-    window.addEventListener('resize', updateSize);
-    return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Locate current node in opening tree
-  const currentNode = useMemo(() => {
-    let curr = openingTreeRoot;
-    for (const san of moveHistory) {
-      if (curr && curr.children && curr.children[san]) {
-        curr = curr.children[san];
-      } else {
-        return null;
+  useEffect(() => {
+    activeSearchFenRef.current = fen;
+
+    // 1. Immediate instant evaluation (<5ms) so UI never lags
+    try {
+      const instantRes = runOfflineEngine(fen);
+      setEngineResult(instantRes);
+    } catch (e) {
+      setEngineResult(null);
+    }
+
+    // 2. Dispatch deep search (depth 15) to Stockfish worker if ready
+    const sf = stockfishRef.current;
+    if (sf && sf.ready) {
+      try {
+        sf.worker.postMessage('stop');
+        const checkChess = new Chess(fen);
+        if (!checkChess.isGameOver()) {
+          sf.worker.postMessage(`position fen ${fen}`);
+          sf.worker.postMessage('go depth 15');
+        }
+      } catch (e) {
+        // keep instant fallback result
       }
     }
-    return curr;
-  }, [openingTreeRoot, moveHistory]);
+  }, [fen]);
+
+  const principleAnalysis = useMemo(() => {
+    try {
+      return analyzePositionPrinciples(fen, moveHistory, engineResult);
+    } catch (e) {
+      return null;
+    }
+  }, [fen, moveHistory, engineResult]);
 
   // Compute Arrows for Board
   const customArrows = useMemo(() => {
@@ -3540,28 +4696,40 @@ export default function App() {
     }
 
     // Theory tree mode: show colored arrows for book moves
-    if (!currentNode || !currentNode.children) return [];
-    const childSans = Object.keys(currentNode.children);
-    const arrows = [];
-
-    childSans.slice(0, 4).forEach((san, idx) => {
-      const temp = new Chess(fen);
-      try {
-        const m = temp.move(san);
-        if (m) {
-          arrows.push({
-            startSquare: m.from,
-            endSquare: m.to,
-            color: THEORY_ARROW_COLORS[idx] || THEORY_ARROW_COLORS[3]
-          });
+    const childSans = Object.keys(currentNode?.children || {});
+    if (childSans.length > 0) {
+      const arrows = [];
+      childSans.slice(0, 4).forEach((san, idx) => {
+        const temp = new Chess(fen);
+        try {
+          const m = temp.move(san);
+          if (m) {
+            arrows.push({
+              startSquare: m.from,
+              endSquare: m.to,
+              color: THEORY_ARROW_COLORS[idx] || THEORY_ARROW_COLORS[3]
+            });
+          }
+        } catch (e) {
+          // ignore invalid
         }
-      } catch (e) {
-        // ignore invalid
-      }
-    });
+      });
+      return arrows;
+    }
 
-    return arrows;
-  }, [showArrows, activeMasterGame, masterGameIndex, fen, currentNode]);
+    // Off-book mode: show Offline Engine best move in Cyan/Teal
+    if (engineResult?.bestMove) {
+      return [
+        {
+          startSquare: engineResult.bestMove.from,
+          endSquare: engineResult.bestMove.to,
+          color: ENGINE_ARROW_COLOR
+        }
+      ];
+    }
+
+    return [];
+  }, [showArrows, activeMasterGame, masterGameIndex, fen, currentNode, engineResult]);
 
   // Highlight legal target squares on click
   const getMoveOptions = (square) => {
@@ -3779,6 +4947,26 @@ export default function App() {
     });
   }, [atlasCategory, atlasSearch]);
 
+  const evalDisplay = useMemo(() => {
+    const score = engineResult?.evalScore ?? currentNode?.encyclopediaData?.engineEvaluation ?? 0.2;
+    const mate = engineResult?.mateIn ?? null;
+    if (mate !== null) {
+      return {
+        label: mate === 0 ? 'Matt!' : `M${Math.abs(mate)}`,
+        whitePercent: mate > 0 ? 96 : 4,
+        advantageWhite: mate >= 0
+      };
+    }
+    const clamped = Math.max(-8, Math.min(8, score));
+    const whitePercent = Math.round(50 + (clamped / 8) * 46);
+    const formatted = `${score > 0 ? '+' : ''}${score.toFixed(1)}`;
+    return {
+      label: formatted,
+      whitePercent,
+      advantageWhite: score >= 0
+    };
+  }, [engineResult, currentNode]);
+
   const getAtlasBadgeStyle = (rep) => {
     if (!rep) return 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60';
     if (rep.includes('Widerlegt') || rep.includes('Fragwürdig')) {
@@ -3872,10 +5060,45 @@ export default function App() {
                         <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
                       </div>
                     )}
+                    {Object.keys(currentNode?.children || {}).length === 0 && engineResult?.bestMove && (
+                      <div className="flex items-center space-x-1.5 bg-cyan-950/60 border border-cyan-700/60 px-2 py-0.5 rounded text-cyan-300 font-bold">
+                        <span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                        <span>{engineResult.engineName === 'Stockfish' ? 'Stockfish' : 'Engine'} ({engineResult.bestMove.san})</span>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
             )}
+          </div>
+
+          {/* Live Stockfish / Offline Evaluation Bar */}
+          <div className="w-full bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-xl flex items-center space-x-3">
+            <div className="flex items-center space-x-1.5 flex-shrink-0">
+              <Cpu className={`w-3.5 h-3.5 ${stockfishStatus === 'ready' ? 'text-emerald-400' : 'text-cyan-400'}`} />
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+                {stockfishStatus === 'ready'
+                  ? `Stockfish • T${engineResult?.depth || 15}`
+                  : stockfishStatus === 'loading'
+                  ? 'Stockfish...'
+                  : 'Offline-Engine'}
+              </span>
+            </div>
+            <div className="flex-1 h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700 flex">
+              <div
+                style={{ width: `${evalDisplay.whitePercent}%` }}
+                className="bg-gradient-to-r from-slate-200 to-white transition-all duration-300"
+              ></div>
+            </div>
+            <span
+              className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded ${
+                evalDisplay.advantageWhite
+                  ? 'bg-slate-200 text-slate-950'
+                  : 'bg-slate-800 text-slate-200 border border-slate-700'
+              }`}
+            >
+              {evalDisplay.label}
+            </span>
           </div>
 
           {/* Interactive Chessboard (react-chessboard v5 options API) */}
@@ -3990,6 +5213,8 @@ export default function App() {
             onPrevMasterMove={prevMasterMove}
             onExitMasterGame={exitMasterGame}
             masterMoveNotice={masterMoveNotice}
+            engineResult={engineResult}
+            principleAnalysis={principleAnalysis}
           />
         </div>
       </main>
@@ -4022,7 +5247,7 @@ export default function App() {
             {/* Category Filter & Search */}
             <div className="p-4 border-b border-slate-800 bg-slate-900/90 space-y-3">
               <div className="flex flex-wrap gap-2">
-                {['Alle', 'Sizilianisch', 'Sizilianisch Sidelines', '1. e4 Klassisch', '1. d4 & Flanke'].map((cat) => (
+                {['Alle', 'Sizilianisch', 'Sizilianisch Sidelines', '1. e4 Klassisch', '1. d4 & Flanke', 'Unkonventionelle Züge'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setAtlasCategory(cat)}
