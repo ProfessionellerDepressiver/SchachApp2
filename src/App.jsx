@@ -957,14 +957,15 @@ const runOfflineEngine = (fen) => {
 const STOCKFISH_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
 
 const createStockfishWorker = async () => {
-  let scriptSourceUrl = STOCKFISH_CDN_URL;
+  let scriptSourceUrl = null;
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   // Cache Stockfish script locally so it works offline after the first load
   try {
     if (typeof caches !== 'undefined') {
       const cache = await caches.open('stockfish-engine-cache-v1');
       let cachedResponse = await cache.match(STOCKFISH_CDN_URL);
-      if (!cachedResponse) {
+      if (!cachedResponse && !isOffline) {
         const fetched = await fetch(STOCKFISH_CDN_URL, { mode: 'cors' });
         if (fetched && fetched.ok) {
           await cache.put(STOCKFISH_CDN_URL, fetched.clone());
@@ -978,6 +979,12 @@ const createStockfishWorker = async () => {
       }
     }
   } catch (e) {
+    scriptSourceUrl = null;
+  }
+
+  // If offline and Stockfish was not cached yet, skip network worker immediately
+  if (!scriptSourceUrl) {
+    if (isOffline) return null;
     scriptSourceUrl = STOCKFISH_CDN_URL;
   }
 
@@ -4583,15 +4590,42 @@ export default function App() {
   // Run Real Stockfish Web Worker + Instant Offline Fallback
   const [engineResult, setEngineResult] = useState(null);
   const [stockfishStatus, setStockfishStatus] = useState('loading'); // 'loading' | 'ready' | 'offline-fallback'
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine === false : false
+  );
   const stockfishRef = useRef(null);
   const activeSearchFenRef = useRef(fen);
+
+  // Register Offline Service Worker & listen for online/offline switches
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // Optional in environments without public/sw.js
+      });
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
     let cleanupFn = null;
 
     createStockfishWorker()
-      .then(({ worker, cleanup }) => {
+      .then((workerBundle) => {
+        if (!workerBundle) {
+          if (isMounted) setStockfishStatus('offline-fallback');
+          return;
+        }
+        const { worker, cleanup } = workerBundle;
         if (!isMounted) {
           cleanup();
           return;
@@ -5081,6 +5115,12 @@ export default function App() {
           </div>
 
           <div className="flex items-center space-x-2">
+            {isOffline && (
+              <span className="px-2.5 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-700/60 text-cyan-300 font-bold text-[11px] flex items-center space-x-1.5">
+                <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>Offline-Modus</span>
+              </span>
+            )}
             <button
               onClick={() => setIsAtlasOpen(true)}
               className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs flex items-center space-x-1.5 shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
