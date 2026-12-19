@@ -4339,6 +4339,52 @@ const makeLineChess = (line) => {
   return new Chess();
 };
 
+// Deterministischer Kurz-Hash für die Startstellung (verhindert ID-Kollisionen im srProgress)
+const hashFenShort = (fen) => {
+  let hash = 2166136261;
+  for (let i = 0; i < fen.length; i++) {
+    hash ^= fen.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+};
+
+// Entfernt exakte Dubletten sowie kürzere Abfragen, deren Zugfolge ab derselben Startstellung
+// bereits als exaktes Präfix in einer längeren Abfrage enthalten ist.
+const dedupeDrills = (drillList) => {
+  const exactSeen = new Set();
+  const exactUnique = [];
+
+  for (const d of drillList) {
+    const fenKey = d.startFen ? cleanFenKey(d.startFen) : '';
+    const exactKey = `${fenKey}|${(d.steps || []).join(',')}`;
+    if (exactSeen.has(exactKey)) continue;
+    exactSeen.add(exactKey);
+    exactUnique.push(d);
+  }
+
+  const byStartFen = new Map();
+  for (const d of exactUnique) {
+    const fenKey = d.startFen ? cleanFenKey(d.startFen) : '';
+    if (!byStartFen.has(fenKey)) byStartFen.set(fenKey, []);
+    byStartFen.get(fenKey).push(d);
+  }
+
+  return exactUnique.filter((d) => {
+    const fenKey = d.startFen ? cleanFenKey(d.startFen) : '';
+    const steps = d.steps || [];
+    const sameStart = byStartFen.get(fenKey) || [];
+    return !sameStart.some((other) => {
+      if (other === d) return false;
+      const otherSteps = other.steps || [];
+      return (
+        otherSteps.length > steps.length &&
+        steps.every((step, idx) => otherSteps[idx] === step)
+      );
+    });
+  });
+};
+
 // Extrahiert aus einem Pack eindeutige 1-bis-5-Zug-Abfragen (ohne widersprüchliche Antworten!)
 const buildDrillsForPack = (pack) => {
   const userTurnChar = pack.side === 'white' ? 'w' : 'b';
@@ -4443,7 +4489,7 @@ const buildDrillsForPack = (pack) => {
 
     const lastSetupMove = setupMoves.length > 0 ? setupMoves[setupMoves.length - 1] : null;
     drills.push({
-      id: `${pack.id}::${startPly}::${steps.join('-')}`,
+      id: `${pack.id}::${startPly}::${hashFenShort(startFen)}::${steps.join('-')}`,
       packId: pack.id,
       baseFen: lineObj.startFen || null,
       label: lineObj.label,
@@ -4492,10 +4538,11 @@ const buildDrillsForPack = (pack) => {
     });
   });
 
+  const uniqueDrills = dedupeDrills(drills);
   const kindOrder = { main: 0, sideline: 1, trap: 2, weird: 3 };
-  drills.sort((a, b) => (kindOrder[a.kind] ?? 9) - (kindOrder[b.kind] ?? 9) || a.setupMoves.length - b.setupMoves.length);
+  uniqueDrills.sort((a, b) => (kindOrder[a.kind] ?? 9) - (kindOrder[b.kind] ?? 9) || a.setupMoves.length - b.setupMoves.length);
 
-  return { drills, canonicalAnswerByFen, opponentMovesByFen };
+  return { drills: uniqueDrills, canonicalAnswerByFen, opponentMovesByFen };
 };
 
 const WEIRD_CANDIDATES_POOL = [
@@ -4979,7 +5026,7 @@ const OpeningDrillView = ({ muted, onJumpToExplore }) => {
   const getPackDrills = (packId) => {
     const base = builtPacksMap[packId]?.drills || [];
     const extras = engineExtrasByPack[packId] || [];
-    return [...base, ...extras];
+    return dedupeDrills([...base, ...extras]);
   };
 
   const activePack = allPacks.find((p) => p.id === selectedPackId) || null;
